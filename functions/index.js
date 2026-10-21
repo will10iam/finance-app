@@ -4,6 +4,7 @@ const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { syncCredentialSet } = require("./pluggy");
+const { PluggyClient } = require("pluggy-sdk");
 
 initializeApp();
 
@@ -92,4 +93,33 @@ exports.syncPluggyNow = onCall(
 		}
 		return runSync();
 	},
+);
+
+exports.createPluggyToken = onCall(
+    {
+        secrets: [PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET],
+		cors: true,
+    },
+    async (request) => {
+        // Verifica se o utilizador está logado no Firebase Auth
+        if (!request.auth) {
+            throw new HttpsError("unauthenticated", "Faça login para conectar o banco.");
+        }
+
+        try {
+            // Inicializa o cliente Pluggy usando os secrets da v2
+            const client = new PluggyClient({
+                clientId: PLUGGY_CLIENT_ID.value(),
+                clientSecret: PLUGGY_CLIENT_SECRET.value(),
+            });
+
+            // Cria o token temporário para o Widget do React
+            const connectToken = await client.createConnectToken();
+            
+            return { accessToken: connectToken.accessToken };
+        } catch (error) {
+            console.error("Erro ao gerar token do Pluggy:", error);
+            throw new HttpsError("internal", "Falha ao gerar o token de conexão.");
+        }
+    }
 );

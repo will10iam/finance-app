@@ -6,6 +6,8 @@ import { toast } from "react-toastify";
 import { db } from "../../services/firebaseConection";
 import { AuthContext } from "../../contexts/auth";
 
+import { PluggyButton } from "../../components/Pluggy/PluggyButton";
+
 import Title from "../../components/Title";
 import "./index.css";
 
@@ -82,6 +84,10 @@ export default function Saldos() {
 		<div className="saldos-page">
 			<div className="saldos-header">
 				<Title name="Crie um novo saldo" />
+			</div>
+
+			<div>
+				<PluggyButton />
 			</div>
 
 			<div className="saldos-card">
