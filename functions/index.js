@@ -1,4 +1,4 @@
-const { onSchedule } = require("firebase-functions/v2/scheduler");
+/* const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
@@ -116,6 +116,115 @@ exports.createPluggyToken = onCall(
             // Cria o token temporário para o Widget do React
             const connectToken = await client.createConnectToken();
             
+            return { accessToken: connectToken.accessToken };
+        } catch (error) {
+            console.error("Erro ao gerar token do Pluggy:", error);
+            throw new HttpsError("internal", "Falha ao gerar o token de conexão.");
+        }
+    }
+);
+ */
+
+
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
+const { syncCredentialSet } = require("./pluggy");
+const { PluggyClient } = require("pluggy-sdk");
+
+initializeApp();
+
+const PLUGGY_CLIENT_ID = defineSecret("PLUGGY_CLIENT_ID");
+const PLUGGY_CLIENT_SECRET = defineSecret("PLUGGY_CLIENT_SECRET");
+
+function parseItemIds(envValue) {
+    return (envValue || "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
+}
+
+function buildCredentialSets() {
+    const sets = [];
+    if (process.env.PLUGGY_CLIENT_ID && process.env.PLUGGY_CLIENT_SECRET) {
+        sets.push({
+            label: "titular1",
+            clientId: process.env.PLUGGY_CLIENT_ID,
+            clientSecret: process.env.PLUGGY_CLIENT_SECRET,
+            itemIds: parseItemIds(process.env.PLUGGY_ITEM_IDS),
+        });
+    }
+    return sets;
+}
+
+// NOVA ASSINATURA: Agora aceita o uid dinâmico do front-end
+async function runSync(callerUID = null) {
+    // Usa o UID de quem clicou no botão OU, se for a rotina diária automática, usa o do .env
+    const ownerUID = callerUID || process.env.OWNER_UID;
+    
+    if (!ownerUID) {
+        throw new Error("UID não fornecido nem configurado no .env");
+    }
+
+    const credentialSets = buildCredentialSets();
+    if (credentialSets.length === 0) {
+        throw new Error("Nenhuma credencial Pluggy configurada");
+    }
+
+    const db = getFirestore();
+    const results = [];
+    for (const creds of credentialSets) {
+        results.push(await syncCredentialSet({ db, ownerUID, ...creds }));
+    }
+    return results;
+}
+
+exports.syncPluggyDaily = onSchedule(
+    {
+        schedule: "every day 06:00",
+        timeZone: "America/Sao_Paulo",
+        secrets: [PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET],
+        retryCount: 1,
+        memory: "256MiB",
+    },
+    async () => {
+        // A rotina automática não tem usuário logado, então não passa nada 
+        // e o runSync vai usar o OWNER_UID do .env
+        const results = await runSync();
+        console.log("Sincronização Pluggy concluída:", JSON.stringify(results));
+    },
+);
+
+exports.syncPluggyNow = onCall(
+    {
+        secrets: [PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET],
+    },
+    async (request) => {
+        if (!request.auth) {
+            throw new HttpsError("unauthenticated", "Faça login para sincronizar.");
+        }
+        // AQUI ESTÁ A MÁGICA: Passamos o ID real do usuário logado!
+        return runSync(request.auth.uid);
+    },
+);
+
+exports.createPluggyToken = onCall(
+    {
+        secrets: [PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET],
+        cors: true,
+    },
+    async (request) => {
+        if (!request.auth) {
+            throw new HttpsError("unauthenticated", "Faça login para conectar o banco.");
+        }
+        try {
+            const client = new PluggyClient({
+                clientId: PLUGGY_CLIENT_ID.value(),
+                clientSecret: PLUGGY_CLIENT_SECRET.value(),
+            });
+            const connectToken = await client.createConnectToken();
             return { accessToken: connectToken.accessToken };
         } catch (error) {
             console.error("Erro ao gerar token do Pluggy:", error);

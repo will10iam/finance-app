@@ -1,3 +1,418 @@
+/* --- VERSÃO 1 ---- */
+/* const { PluggyClient } = require("pluggy-sdk");
+
+const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
+const SYNC_LOOKBACK_DAYS = 3;
+const FIRESTORE_BATCH_LIMIT = 400;
+
+function toDateOnly(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+}
+
+async function ensureImportCategoria(db) {
+    const snap = await db.collection("categorias")
+        .where("nomeCategoria", "==", IMPORT_CATEGORY_NAME)
+        .limit(1).get();
+
+    if (!snap.empty) return { id: snap.docs[0].id, nomeCategoria: IMPORT_CATEGORY_NAME };
+
+    const ref = await db.collection("categorias").add({ nomeCategoria: IMPORT_CATEGORY_NAME });
+    return { id: ref.id, nomeCategoria: IMPORT_CATEGORY_NAME };
+}
+
+function buildTransactionPayload({ tx, account, categoria, ownerUID, label }) {
+    const isCredit = tx.type === "CREDIT";
+    const dataTx = toDateOnly(tx.date);
+    const valor = Math.abs(tx.amount);
+
+    const payload = {
+        created: new Date(),
+        categoria: categoria.nomeCategoria,
+        categoriaID: categoria.id,
+        tipo: isCredit ? "Receita" : "Despesa",
+        descricao: tx.description || "Transação importada",
+        valor,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        pluggyTransactionId: tx.id,
+    };
+
+    if (isCredit) {
+        payload.status = "Recebido";
+        payload.dataRecebimento = dataTx;
+        payload.dataPrevisao = dataTx;
+    } else {
+        payload.status = "Paga";
+        payload.dataPagamento = dataTx;
+        payload.dataVencimento = dataTx;
+    }
+    return { isCredit, payload };
+}
+
+function buildAccountPayload({ account, ownerUID, label }) {
+    return {
+        descricao: account.name || account.bankData?.name || "Conta Bancária",
+        valor: account.balance || 0,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        tipoConta: account.type || "UNKNOWN",
+        moeda: account.currencyCode || "BRL",
+        dataAtualizacao: new Date(),
+    };
+}
+
+  // ALGORITMO DE CONCILIAÇÃO INTELIGENTE (AGORA CRUZA POR NOME OU VALOR)
+async function findMatchingManualEntry(db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, txDesc) {
+    const statusValidos = isCredit ? ["À Receber", "Atrasada"] : ["Em Aberto", "Atrasada"];
+    
+    const snapshot = await db.collection(collectionName).where("userID", "==", ownerUID).get();
+    if (snapshot.empty) return null;
+
+    const txDate = new Date(dataTx).getTime();
+    
+    // Normaliza o nome do banco: tudo minúsculo e sem acentos (Ex: "ITAÚ" vira "itau")
+    const descBanco = (txDesc || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    let melhorMatch = null;
+    let menorDiferenca = 15 * 24 * 60 * 60 * 1000; // Tolerância de 15 dias
+
+    snapshot.forEach(doc => {
+        if (idsJaConciliados.has(doc.id)) return;
+
+        const data = doc.data();
+        
+        if (!statusValidos.includes(data.status)) return;
+
+        // Normaliza o nome da sua despesa manual
+        const descManual = (data.descricao || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        
+        // CONDIÇÃO 1: O valor bate exatamente?
+        const valorBate = Number(data.valor) === Number(valorTx);
+        
+        // CONDIÇÃO 2: O seu nome manual está contido no texto do banco? 
+        // (Exigimos pelo menos 3 letras na sua descrição para evitar que "a" dê match em tudo)
+        const nomeBate = descManual.length >= 3 && descBanco.includes(descManual);
+
+        // Se o VALOR bater OU o NOME bater, é um match!
+        if (valorBate || nomeBate) {
+            const dataManual = isCredit ? data.dataPrevisao : data.dataVencimento;
+            if (!dataManual) return;
+            
+            const manualDate = new Date(dataManual).getTime();
+            const diferenca = Math.abs(txDate - manualDate);
+            
+            if (diferenca <= menorDiferenca) {
+                menorDiferenca = diferenca;
+                melhorMatch = doc.id;
+            }
+        }
+    });
+    
+    return melhorMatch;
+}
+
+async function commitInChunks(db, docsToWrite) {
+    for (let i = 0; i < docsToWrite.length; i += FIRESTORE_BATCH_LIMIT) {
+        const chunk = docsToWrite.slice(i, i + FIRESTORE_BATCH_LIMIT);
+        const batch = db.batch();
+        for (const { ref, payload } of chunk) {
+            batch.set(ref, payload, { merge: true });
+        }
+        await batch.commit();
+    }
+}
+
+    async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, itemIds }) {
+    if (!itemIds || itemIds.length === 0) throw new Error(`Nenhum itemId configurado para "${label}"`);
+
+    const client = new PluggyClient({ clientId, clientSecret });
+    const categoria = await ensureImportCategoria(db);
+
+    const dateFromObj = new Date();
+    dateFromObj.setDate(dateFromObj.getDate() - SYNC_LOOKBACK_DAYS);
+    const dateFrom = dateFromObj.toISOString().slice(0, 10);
+
+    let accountsProcessed = 0;
+    const docsToWrite = [];
+    
+    // MEMÓRIA: Guarda os IDs das contas manuais que já ganharam baixa nesta rodada
+    const idsJaConciliados = new Set();
+
+    for (const itemId of itemIds) {
+        const accountsResponse = await client.fetchAccounts(itemId);
+        const accounts = accountsResponse?.results ?? accountsResponse ?? [];
+
+        for (const account of accounts) {
+            
+            if (account.type !== "BANK") continue; 
+            
+            accountsProcessed += 1;
+
+            const accountRef = db.collection("contas_bancarias").doc(`pluggy_acc_${account.id}`);
+            const accountPayload = buildAccountPayload({ account, ownerUID, label });
+            docsToWrite.push({ ref: accountRef, payload: accountPayload });
+
+            const transactions = await client.fetchAllTransactions(account.id, { dateFrom });
+            const txList = transactions?.results ?? transactions ?? [];
+
+            for (const tx of txList) {
+                const isCredit = tx.type === "CREDIT";
+                const collectionName = isCredit ? "receitas" : "despesas";
+                const valorTx = Math.abs(tx.amount);
+                const dataTx = toDateOnly(tx.date);
+
+                const jaProcessada = await db.collection(collectionName).where("pluggyTransactionId", "==", tx.id).limit(1).get();
+                if (!jaProcessada.empty) continue;
+
+                // Passamos o Set idsJaConciliados E a descrição do banco (tx.description)
+                const manualDocId = await findMatchingManualEntry(
+                    db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, tx.description
+                );
+
+                if (manualDocId) {
+                    idsJaConciliados.add(manualDocId); 
+                    
+                    const ref = db.collection(collectionName).doc(manualDocId);
+                    const updatePayload = {
+                        status: isCredit ? "Recebido" : "Paga",
+                        pluggyTransactionId: tx.id,
+                        origem: "manual_conciliado",
+                        valor: valorTx // Atualiza o valor para o que realmente foi cobrado pelo banco!
+                    };
+                    if (isCredit) updatePayload.dataRecebimento = dataTx;
+                    else updatePayload.dataPagamento = dataTx;
+                    
+                    docsToWrite.push({ ref, payload: updatePayload });
+                } else {
+                    const ref = db.collection(collectionName).doc(`pluggy_${tx.id}`);
+                    const { payload } = buildTransactionPayload({ tx, account, categoria, ownerUID, label });
+                    docsToWrite.push({ ref, payload });
+                }
+            }
+        }
+    }
+
+    await commitInChunks(db, docsToWrite);
+    const transactionsWritten = docsToWrite.length - accountsProcessed;
+
+    return { label, accountsProcessed, transactionsWritten };
+}
+
+module.exports = { syncCredentialSet };
+ */
+
+
+/* --- VERSÃO 2 ---- */
+/* const { PluggyClient } = require("pluggy-sdk");
+
+const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
+const SYNC_LOOKBACK_DAYS = 3;
+const FIRESTORE_BATCH_LIMIT = 400;
+
+function toDateOnly(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+}
+
+async function ensureImportCategoria(db) {
+    const snap = await db.collection("categorias").where("nomeCategoria", "==", IMPORT_CATEGORY_NAME).limit(1).get();
+    if (!snap.empty) return { id: snap.docs[0].id, nomeCategoria: IMPORT_CATEGORY_NAME };
+    const ref = await db.collection("categorias").add({ nomeCategoria: IMPORT_CATEGORY_NAME });
+    return { id: ref.id, nomeCategoria: IMPORT_CATEGORY_NAME };
+}
+
+// NOVA FUNÇÃO: Deteta se a transação é um gasto avulso pelo nome
+function isGastoAvulso(descricao) {
+    if (!descricao) return false;
+    // Normaliza para minúsculas e remove acentos (ex: "Crédito" vira "credito")
+    const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    
+    return desc.includes("compra debito") || 
+           desc.includes("compra credito") || 
+           desc.includes("pagamento de fatura") ||
+           desc.includes("pix enviado");
+}
+
+// MODIFICADO: Agora recebe o "tipoDocumento" para saber se é Receita, Despesa ou Gasto Avulso
+function buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento }) {
+    const isCredit = tx.type === "CREDIT";
+    const dataTx = toDateOnly(tx.date);
+    const valor = Math.abs(tx.amount);
+
+    const payload = {
+        created: new Date(),
+        categoria: categoria.nomeCategoria,
+        categoriaID: categoria.id,
+        tipo: tipoDocumento, // Pode ser "Receita", "Despesa" ou "Gasto Avulso"
+        descricao: tx.description || "Transação importada",
+        valor,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        pluggyTransactionId: tx.id,
+    };
+
+    if (isCredit) {
+        payload.status = "Recebido";
+        payload.dataRecebimento = dataTx;
+        payload.dataPrevisao = dataTx;
+    } else {
+        payload.status = "Paga";
+        payload.dataPagamento = dataTx;
+        payload.dataVencimento = dataTx;
+    }
+    return { isCredit, payload };
+}
+
+function buildAccountPayload({ account, ownerUID, label }) {
+    return {
+        descricao: account.name || account.bankData?.name || "Conta Bancária",
+        valor: account.balance || 0,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        tipoConta: account.type || "UNKNOWN",
+        moeda: account.currencyCode || "BRL",
+        dataAtualizacao: new Date(),
+    };
+}
+
+async function findMatchingManualEntry(db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, txDesc) {
+    const statusValidos = isCredit ? ["À Receber", "Atrasada"] : ["Em Aberto", "Atrasada"];
+    const snapshot = await db.collection(collectionName).where("userID", "==", ownerUID).get();
+    
+    if (snapshot.empty) return null;
+
+    const txDate = new Date(dataTx).getTime();
+    const descBanco = (txDesc || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    let melhorMatch = null;
+    let menorDiferenca = 15 * 24 * 60 * 60 * 1000; 
+
+    snapshot.forEach(doc => {
+        if (idsJaConciliados.has(doc.id)) return;
+        const data = doc.data();
+        if (!statusValidos.includes(data.status)) return;
+
+        const descManual = (data.descricao || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const valorBate = Number(data.valor) === Number(valorTx);
+        const nomeBate = descManual.length >= 3 && descBanco.includes(descManual);
+
+        if (valorBate || nomeBate) {
+            const dataManual = isCredit ? data.dataPrevisao : data.dataVencimento;
+            if (!dataManual) return;
+            const manualDate = new Date(dataManual).getTime();
+            const diferenca = Math.abs(txDate - manualDate);
+            
+            if (diferenca <= menorDiferenca) {
+                menorDiferenca = diferenca;
+                melhorMatch = doc.id;
+            }
+        }
+    });
+    return melhorMatch;
+}
+
+async function commitInChunks(db, docsToWrite) {
+    for (let i = 0; i < docsToWrite.length; i += FIRESTORE_BATCH_LIMIT) {
+        const chunk = docsToWrite.slice(i, i + FIRESTORE_BATCH_LIMIT);
+        const batch = db.batch();
+        for (const { ref, payload } of chunk) {
+            batch.set(ref, payload, { merge: true });
+        }
+        await batch.commit();
+    }
+}
+
+async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, itemIds }) {
+    if (!itemIds || itemIds.length === 0) throw new Error(`Nenhum itemId configurado para "${label}"`);
+
+    const client = new PluggyClient({ clientId, clientSecret });
+    const categoria = await ensureImportCategoria(db);
+    const dateFromObj = new Date();
+    dateFromObj.setDate(dateFromObj.getDate() - SYNC_LOOKBACK_DAYS);
+    const dateFrom = dateFromObj.toISOString().slice(0, 10);
+
+    let accountsProcessed = 0;
+    const docsToWrite = [];
+    const idsJaConciliados = new Set();
+
+    for (const itemId of itemIds) {
+        const accountsResponse = await client.fetchAccounts(itemId);
+        const accounts = accountsResponse?.results ?? accountsResponse ?? [];
+
+        for (const account of accounts) {
+            if (account.type !== "BANK") continue; 
+            accountsProcessed += 1;
+
+            const accountRef = db.collection("contas_bancarias").doc(`pluggy_acc_${account.id}`);
+            const accountPayload = buildAccountPayload({ account, ownerUID, label });
+            docsToWrite.push({ ref: accountRef, payload: accountPayload });
+
+            const transactions = await client.fetchAllTransactions(account.id, { dateFrom });
+            const txList = transactions?.results ?? transactions ?? [];
+
+            for (const tx of txList) {
+                const isCredit = tx.type === "CREDIT";
+                
+                // NOVIDADE: Roteamento inteligente de Coleção e Tipo
+                let collectionName = isCredit ? "receitas" : "despesas";
+                let tipoDocumento = isCredit ? "Receita" : "Despesa";
+
+                if (!isCredit && isGastoAvulso(tx.description)) {
+                    collectionName = "gastos_avulsos";
+                    tipoDocumento = "Gasto Avulso";
+                }
+
+                const valorTx = Math.abs(tx.amount);
+                const dataTx = toDateOnly(tx.date);
+
+                const jaProcessada = await db.collection(collectionName).where("pluggyTransactionId", "==", tx.id).limit(1).get();
+                if (!jaProcessada.empty) continue;
+
+                const manualDocId = await findMatchingManualEntry(db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, tx.description);
+
+                if (manualDocId) {
+                    idsJaConciliados.add(manualDocId); 
+                    const ref = db.collection(collectionName).doc(manualDocId);
+                    const updatePayload = {
+                        status: isCredit ? "Recebido" : "Paga",
+                        pluggyTransactionId: tx.id,
+                        origem: "manual_conciliado",
+                        valor: valorTx 
+                    };
+                    if (isCredit) updatePayload.dataRecebimento = dataTx;
+                    else updatePayload.dataPagamento = dataTx;
+                    
+                    docsToWrite.push({ ref, payload: updatePayload });
+                } else {
+                    const ref = db.collection(collectionName).doc(`pluggy_${tx.id}`);
+                    // Enviamos o tipoDocumento correto para a função
+                    const { payload } = buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento });
+                    docsToWrite.push({ ref, payload });
+                }
+            }
+        }
+    }
+
+    await commitInChunks(db, docsToWrite);
+    const transactionsWritten = docsToWrite.length - accountsProcessed;
+    return { label, accountsProcessed, transactionsWritten };
+}
+
+module.exports = { syncCredentialSet }; */
+
+
+/* --- VERSÃO 3 ---- 
 const { PluggyClient } = require("pluggy-sdk");
 
 const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
@@ -5,119 +420,468 @@ const SYNC_LOOKBACK_DAYS = 3;
 const FIRESTORE_BATCH_LIMIT = 400;
 
 function toDateOnly(value) {
-	if (!value) return null;
-	// O SDK da Pluggy desserializa datas ISO em objetos Date.
-	const date = value instanceof Date ? value : new Date(value);
-	return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
 async function ensureImportCategoria(db) {
-	const snap = await db
-		.collection("categorias")
-		.where("nomeCategoria", "==", IMPORT_CATEGORY_NAME)
-		.limit(1)
-		.get();
-
-	if (!snap.empty) {
-		return { id: snap.docs[0].id, nomeCategoria: IMPORT_CATEGORY_NAME };
-	}
-
-	const ref = await db.collection("categorias").add({
-		nomeCategoria: IMPORT_CATEGORY_NAME,
-	});
-	return { id: ref.id, nomeCategoria: IMPORT_CATEGORY_NAME };
+    const snap = await db.collection("categorias").where("nomeCategoria", "==", IMPORT_CATEGORY_NAME).limit(1).get();
+    if (!snap.empty) return { id: snap.docs[0].id, nomeCategoria: IMPORT_CATEGORY_NAME };
+    const ref = await db.collection("categorias").add({ nomeCategoria: IMPORT_CATEGORY_NAME });
+    return { id: ref.id, nomeCategoria: IMPORT_CATEGORY_NAME };
 }
 
-function buildTransactionPayload({ tx, account, categoria, ownerUID, label }) {
-	const isCredit = tx.type === "CREDIT";
-	const dataTx = toDateOnly(tx.date);
-	const valor = Math.abs(tx.amount);
+function isGastoAvulso(descricao) {
+    if (!descricao) return false;
+    const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    
+    return desc.includes("compra debito") || 
+           desc.includes("compra credito") || 
+           desc.includes("pix enviado") ||
+           desc.includes("pagamento de fatura");
+}
 
-	const payload = {
-		created: new Date(),
-		categoria: categoria.nomeCategoria,
-		categoriaID: categoria.id,
-		tipo: isCredit ? "Receita" : "Despesa",
-		descricao: tx.description || "Transação importada",
-		valor,
-		userID: ownerUID,
-		origem: "pluggy",
-		pluggyTitular: label,
-		pluggyAccountId: account.id,
-		pluggyTransactionId: tx.id,
-	};
+function buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento }) {
+    const isCredit = tx.type === "CREDIT";
+    const dataTx = toDateOnly(tx.date);
+    const valor = Math.abs(tx.amount);
 
-	if (isCredit) {
-		payload.status = "Recebido";
-		payload.dataRecebimento = dataTx;
-		payload.dataPrevisao = dataTx;
-	} else {
-		payload.status = "Paga";
-		payload.dataPagamento = dataTx;
-		payload.dataVencimento = dataTx;
-	}
+    const payload = {
+        created: new Date(),
+        categoria: categoria.nomeCategoria,
+        categoriaID: categoria.id,
+        tipo: tipoDocumento,
+        descricao: tx.description || "Transação importada",
+        valor,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        pluggyTransactionId: tx.id,
+    };
 
-	return { isCredit, payload };
+    if (isCredit) {
+        payload.status = "Recebido";
+        payload.dataRecebimento = dataTx;
+        payload.dataPrevisao = dataTx;
+    } else {
+        payload.status = "Paga";
+        payload.dataPagamento = dataTx;
+        payload.dataVencimento = dataTx;
+    }
+    return { isCredit, payload };
+}
+
+function buildAccountPayload({ account, ownerUID, label }) {
+    return {
+        descricao: account.name || account.bankData?.name || "Conta Bancária",
+        valor: account.balance || 0,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        tipoConta: account.type || "UNKNOWN",
+        moeda: account.currencyCode || "BRL",
+        dataAtualizacao: new Date(),
+    };
+}
+
+async function findMatchingManualEntry(db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, txDesc) {
+    const statusValidos = isCredit ? ["À Receber", "Atrasada"] : ["Em Aberto", "Atrasada"];
+    const snapshot = await db.collection(collectionName).where("userID", "==", ownerUID).get();
+    
+    if (snapshot.empty) return null;
+
+    const txDate = new Date(dataTx).getTime();
+    const descBanco = (txDesc || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    let melhorMatch = null;
+    let menorDiferenca = 15 * 24 * 60 * 60 * 1000; 
+
+    snapshot.forEach(doc => {
+        if (idsJaConciliados.has(doc.id)) return;
+        const data = doc.data();
+        if (!statusValidos.includes(data.status)) return;
+
+        const descManual = (data.descricao || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const valorBate = Number(data.valor) === Number(valorTx);
+        const nomeBate = descManual.length >= 3 && descBanco.includes(descManual);
+
+        if (valorBate || nomeBate) {
+            const dataManual = isCredit ? data.dataPrevisao : data.dataVencimento;
+            if (!dataManual) return;
+            const manualDate = new Date(dataManual).getTime();
+            const diferenca = Math.abs(txDate - manualDate);
+            
+            if (diferenca <= menorDiferenca) {
+                menorDiferenca = diferenca;
+                melhorMatch = doc.id;
+            }
+        }
+    });
+    return melhorMatch;
 }
 
 async function commitInChunks(db, docsToWrite) {
-	for (let i = 0; i < docsToWrite.length; i += FIRESTORE_BATCH_LIMIT) {
-		const chunk = docsToWrite.slice(i, i + FIRESTORE_BATCH_LIMIT);
-		const batch = db.batch();
-		for (const { ref, payload } of chunk) {
-			batch.set(ref, payload, { merge: true });
-		}
-		await batch.commit();
-	}
+    for (let i = 0; i < docsToWrite.length; i += FIRESTORE_BATCH_LIMIT) {
+        const chunk = docsToWrite.slice(i, i + FIRESTORE_BATCH_LIMIT);
+        const batch = db.batch();
+        for (const { ref, payload } of chunk) {
+            batch.set(ref, payload, { merge: true });
+        }
+        await batch.commit();
+    }
 }
 
 async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, itemIds }) {
-	if (!itemIds || itemIds.length === 0) {
-		throw new Error(`Nenhum itemId configurado para o titular "${label}"`);
-	}
+    if (!itemIds || itemIds.length === 0) throw new Error(`Nenhum itemId configurado para "${label}"`);
 
-	const client = new PluggyClient({ clientId, clientSecret });
-	const categoria = await ensureImportCategoria(db);
+    const client = new PluggyClient({ clientId, clientSecret });
+    const categoria = await ensureImportCategoria(db);
+    const dateFromObj = new Date();
+    dateFromObj.setDate(dateFromObj.getDate() - SYNC_LOOKBACK_DAYS);
+    const dateFrom = dateFromObj.toISOString().slice(0, 10);
 
-	const dateFromObj = new Date();
-	dateFromObj.setDate(dateFromObj.getDate() - SYNC_LOOKBACK_DAYS);
-	const dateFrom = dateFromObj.toISOString().slice(0, 10);
+    let accountsProcessed = 0;
+    const docsToWrite = [];
+    const idsJaConciliados = new Set();
 
-	let accountsProcessed = 0;
-	let transactionsWritten = 0;
-	const docsToWrite = [];
+    for (const itemId of itemIds) {
+        const accountsResponse = await client.fetchAccounts(itemId);
+        const accounts = accountsResponse?.results ?? accountsResponse ?? [];
 
-	for (const itemId of itemIds) {
-		const accountsResponse = await client.fetchAccounts(itemId);
-		const accounts = accountsResponse?.results ?? accountsResponse ?? [];
+        for (const account of accounts) {
+            // 1. ALTERAÇÃO AQUI: Agora deixamos passar tanto contas bancárias quanto cartões
+            if (account.type !== "BANK" && account.type !== "CREDIT") continue; 
+            
+            accountsProcessed += 1;
 
-		for (const account of accounts) {
-			accountsProcessed += 1;
+            // 2. ALTERAÇÃO AQUI: Roteamento inteligente para salvar no lugar certo
+            const nomeColecaoConta = account.type === "CREDIT" ? "cartoes_credito" : "contas_bancarias";
+            
+            const accountRef = db.collection(nomeColecaoConta).doc(`pluggy_acc_${account.id}`);
+            const accountPayload = buildAccountPayload({ account, ownerUID, label });
+            docsToWrite.push({ ref: accountRef, payload: accountPayload });
 
-			const transactions = await client.fetchAllTransactions(account.id, {
-				dateFrom,
-			});
-			const txList = transactions?.results ?? transactions ?? [];
+            if (account.type === "CREDIT") continue;
 
-			for (const tx of txList) {
-				const collectionName = tx.type === "CREDIT" ? "receitas" : "despesas";
-				const ref = db.collection(collectionName).doc(`pluggy_${tx.id}`);
-				const { payload } = buildTransactionPayload({
-					tx,
-					account,
-					categoria,
-					ownerUID,
-					label,
-				});
-				docsToWrite.push({ ref, payload });
-			}
-		}
-	}
+            const transactions = await client.fetchAllTransactions(account.id, { dateFrom });
+            const txList = transactions?.results ?? transactions ?? [];
 
-	await commitInChunks(db, docsToWrite);
-	transactionsWritten = docsToWrite.length;
+            for (const tx of txList) {
+                const isCredit = tx.type === "CREDIT";
+                
+                let collectionName = isCredit ? "receitas" : "despesas";
+                let tipoDocumento = isCredit ? "Receita" : "Despesa";
 
-	return { label, accountsProcessed, transactionsWritten };
+                if (!isCredit && isGastoAvulso(tx.description)) {
+                    collectionName = "gastos_avulsos";
+                    tipoDocumento = "Gasto Avulso";
+                }
+
+                const valorTx = Math.abs(tx.amount);
+                const dataTx = toDateOnly(tx.date);
+
+                const jaProcessada = await db.collection(collectionName).where("pluggyTransactionId", "==", tx.id).limit(1).get();
+                if (!jaProcessada.empty) continue;
+
+                const manualDocId = await findMatchingManualEntry(db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, tx.description);
+
+                if (manualDocId) {
+                    idsJaConciliados.add(manualDocId); 
+                    const ref = db.collection(collectionName).doc(manualDocId);
+                    const updatePayload = {
+                        status: isCredit ? "Recebido" : "Paga",
+                        pluggyTransactionId: tx.id,
+                        origem: "manual_conciliado",
+                        valor: valorTx 
+                    };
+                    if (isCredit) updatePayload.dataRecebimento = dataTx;
+                    else updatePayload.dataPagamento = dataTx;
+                    
+                    docsToWrite.push({ ref, payload: updatePayload });
+                } else {
+                    const ref = db.collection(collectionName).doc(`pluggy_${tx.id}`);
+                    const { payload } = buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento });
+                    docsToWrite.push({ ref, payload });
+                }
+            }
+        }
+    }
+
+    await commitInChunks(db, docsToWrite);
+    const transactionsWritten = docsToWrite.length - accountsProcessed;
+    return { label, accountsProcessed, transactionsWritten };
+}
+
+module.exports = { syncCredentialSet }; */
+
+/* VERSÃO 4 */
+
+const { PluggyClient } = require("pluggy-sdk");
+
+const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
+const SYNC_LOOKBACK_DAYS = 10; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
+const FIRESTORE_BATCH_LIMIT = 400;
+
+function toDateOnly(value) {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+}
+
+async function ensureImportCategoria(db) {
+    const snap = await db.collection("categorias").where("nomeCategoria", "==", IMPORT_CATEGORY_NAME).limit(1).get();
+    if (!snap.empty) return { id: snap.docs[0].id, nomeCategoria: IMPORT_CATEGORY_NAME };
+    const ref = await db.collection("categorias").add({ nomeCategoria: IMPORT_CATEGORY_NAME });
+    return { id: ref.id, nomeCategoria: IMPORT_CATEGORY_NAME };
+}
+
+function isGastoAvulso(descricao) {
+    if (!descricao) return false;
+    const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    
+    // Pega variações como "pix enviado", "pix - enviado", "transferencia pix enviada", etc.
+    const ehPixEnviado = desc.includes("pix") && (desc.includes("enviad") || desc.includes("transf")) || desc.includes("pix devolvido");
+
+    return desc.includes("compra debito") || 
+           desc.includes("compra credito") || 
+           desc.includes("compra no debito") ||
+           ehPixEnviado ||
+           desc.includes("pagamento de fatura") ||
+           desc.includes("pagamento de pix") ||
+           desc.includes("pagamento de boleto") ||
+           desc.includes("transferencia enviada");
+}
+
+function isReceitaAvulsa(descricao) {
+    if(!descricao) return false;
+    const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    // Pega variações como "pix recebido", "pix - recebido", "transferencia pix recebida", etc.
+    const ehPixRecebido = desc.includes("pix") && (desc.includes("recebid") || desc.includes("transf"));
+
+    return ehPixRecebido || 
+           desc.includes("estorno") ||
+           desc.includes("reembolso") ||
+           desc.includes("rendimentos") ||
+           desc.includes("valor");
+}
+
+function buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento }) {
+    const isCredit = tx.type === "CREDIT";
+    const dataTx = toDateOnly(tx.date);
+    const valor = Math.abs(tx.amount);
+
+    const payload = {
+        created: new Date(),
+        categoria: categoria.nomeCategoria,
+        categoriaID: categoria.id,
+        tipo: tipoDocumento,
+        descricao: tx.description || "Transação importada",
+        valor,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        pluggyTransactionId: tx.id,
+    };
+
+    if (isCredit) {
+        payload.status = "Recebido";
+        payload.dataRecebimento = dataTx;
+        payload.dataPrevisao = dataTx;
+    } else {
+        payload.status = "Paga";
+        payload.dataPagamento = dataTx;
+        payload.dataVencimento = dataTx;
+    }
+    return { isCredit, payload };
+}
+
+function buildAccountPayload({ account, ownerUID, label }) {
+    return {
+        descricao: account.name || account.bankData?.name || "Conta Bancária",
+        valor: account.balance || 0,
+        userID: ownerUID,
+        origem: "pluggy",
+        pluggyTitular: label,
+        pluggyAccountId: account.id,
+        tipoConta: account.type || "UNKNOWN",
+        moeda: account.currencyCode || "BRL",
+        dataAtualizacao: new Date(),
+    };
+}
+
+async function findMatchingManualEntry(db, collectionName, isCredit, ownerUID, valorTx, dataTx, idsJaConciliados, txDesc) {
+    const statusValidos = isCredit ? ["À Receber", "Atrasada"] : ["Em Aberto", "Atrasada"];
+    const snapshot = await db.collection(collectionName).where("userID", "==", ownerUID).get();
+    
+    if (snapshot.empty) return null;
+
+    const txDate = new Date(dataTx).getTime();
+    const descBanco = (txDesc || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    let melhorMatch = null;
+    let menorPontuacao = Infinity; // Quanto menor, melhor o match
+    const janelaMaximaMs = 15 * 24 * 60 * 60 * 1000;
+
+    snapshot.forEach(doc => {
+        if (idsJaConciliados.has(doc.id)) return;
+        const data = doc.data();
+        if (!statusValidos.includes(data.status)) return;
+
+        const dataManual = isCredit ? data.dataPrevisao : data.dataVencimento;
+        if (!dataManual) return;
+
+        const manualDate = new Date(dataManual).getTime();
+        const diferencaDiasMs = Math.abs(txDate - manualDate);
+        if (diferencaDiasMs > janelaMaximaMs) return;
+
+        const descManual = (data.descricao || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        
+        // Tolera até R$ 0,05 de diferença de centavos
+        const valorBate = Math.abs(Number(data.valor) - Number(valorTx)) <= 0.05;
+        const nomeBate = descManual.length >= 3 && (descBanco.includes(descManual) || descManual.includes(descBanco));
+
+        // Exige que o VALOR bata (ou que o nome bata exatamente com pelo menos 5 caracteres)
+        if (valorBate || (nomeBate && descManual.length >= 5)) {
+            // Dá prioridade máxima se valor E nome baterem juntos
+            const bonusNome = (valorBate && nomeBate) ? -1000000000 : 0;
+            const pontuacao = diferencaDiasMs + bonusNome;
+
+            if (pontuacao < menorPontuacao) {
+                menorPontuacao = pontuacao;
+                melhorMatch = doc.id;
+            }
+        }
+    });
+
+    return melhorMatch;
+}
+
+async function transacaoJaExiste(db, txId, isCredit) {
+    if (isCredit) {
+        const [snapReceitas, snapReceitasAvulsas] = await Promise.all([
+            db.collection("receitas").where("pluggyTransactionId", "==", txId).limit(1).get(),
+            db.collection("receitas_avulsas").where("pluggyTransactionId", "==", txId).limit(1).get()
+        ]);
+        return !snapReceitas.empty || !snapReceitasAvulsas.empty;
+    }
+
+    // Para saídas, verifica nas DUAS coleções para evitar duplicidade cruzada
+    const [snapDespesas, snapAvulsos] = await Promise.all([
+        db.collection("despesas").where("pluggyTransactionId", "==", txId).limit(1).get(),
+        db.collection("gastos_avulsos").where("pluggyTransactionId", "==", txId).limit(1).get()
+    ]);
+    return !snapDespesas.empty || !snapAvulsos.empty;
+}
+
+async function commitInChunks(db, docsToWrite) {
+    for (let i = 0; i < docsToWrite.length; i += FIRESTORE_BATCH_LIMIT) {
+        const chunk = docsToWrite.slice(i, i + FIRESTORE_BATCH_LIMIT);
+        const batch = db.batch();
+        for (const { ref, payload } of chunk) {
+            batch.set(ref, payload, { merge: true });
+        }
+        await batch.commit();
+    }
+}
+
+async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, itemIds }) {
+    if (!itemIds || itemIds.length === 0) throw new Error(`Nenhum itemId configurado para "${label}"`);
+
+    const client = new PluggyClient({ clientId, clientSecret });
+    const categoria = await ensureImportCategoria(db);
+    const dateFromObj = new Date();
+    dateFromObj.setDate(dateFromObj.getDate() - SYNC_LOOKBACK_DAYS);
+    const dateFrom = dateFromObj.toISOString().slice(0, 10);
+
+    let accountsProcessed = 0;
+    const docsToWrite = [];
+    const idsJaConciliados = new Set();
+
+    for (const itemId of itemIds) {
+        const accountsResponse = await client.fetchAccounts(itemId);
+        const accounts = accountsResponse?.results ?? accountsResponse ?? [];
+
+        for (const account of accounts) {
+            if (account.type !== "BANK" && account.type !== "CREDIT") continue; 
+            
+            accountsProcessed += 1;
+
+            const nomeColecaoConta = account.type === "CREDIT" ? "cartoes_credito" : "contas_bancarias";
+            const accountRef = db.collection(nomeColecaoConta).doc(`pluggy_acc_${account.id}`);
+            const accountPayload = buildAccountPayload({ account, ownerUID, label });
+            docsToWrite.push({ ref: accountRef, payload: accountPayload });
+
+            // Não importa transações individuais de cartão de crédito
+            if (account.type === "CREDIT") continue;
+
+            const transactions = await client.fetchAllTransactions(account.id, { dateFrom });
+            const txList = transactions?.results ?? transactions ?? [];
+
+            for (const tx of txList) {
+                const isCredit = tx.type === "CREDIT";
+                const valorTx = Math.abs(tx.amount);
+                const dataTx = toDateOnly(tx.date);
+
+                // 1. Verifica se essa transação já foi processada em qualquer coleção
+                const jaProcessada = await transacaoJaExiste(db, tx.id, isCredit);
+                if (jaProcessada) continue;
+
+                // 2. Tenta conciliar PRIMEIRO na coleção principal ('receitas' ou 'despesas')
+                const colecaoPrincipal = isCredit ? "receitas" : "despesas";
+                const manualDocId = await findMatchingManualEntry(
+                    db, 
+                    colecaoPrincipal, 
+                    isCredit, 
+                    ownerUID, 
+                    valorTx, 
+                    dataTx, 
+                    idsJaConciliados, 
+                    tx.description
+                );
+
+                if (manualDocId) {
+                    // Achou uma conta manual cadastrada! Dá baixa nela (mesmo que tenha sido paga via Pix)
+                    idsJaConciliados.add(manualDocId); 
+                    const ref = db.collection(colecaoPrincipal).doc(manualDocId);
+                    const updatePayload = {
+                        status: isCredit ? "Recebido" : "Paga",
+                        pluggyTransactionId: tx.id,
+                        origem: "manual_conciliado",
+                        valor: valorTx 
+                    };
+                    if (isCredit) updatePayload.dataRecebimento = dataTx;
+                    else updatePayload.dataPagamento = dataTx;
+                    
+                    docsToWrite.push({ ref, payload: updatePayload });
+                } else {
+                    // 3. Não achou lançamento manual: decide se vai para coleção avulsa ou principal
+                    let collectionDestino = colecaoPrincipal;
+                    let tipoDocumento = isCredit ? "Receita" : "Despesa";
+
+                    if (isCredit && isReceitaAvulsa(tx.description)) {
+                        collectionDestino = "receitas_avulsas";
+                        tipoDocumento = "Receita Avulsa";
+                    } else if (!isCredit && isGastoAvulso(tx.description)) {
+                        collectionDestino = "gastos_avulsos";
+                        tipoDocumento = "Gasto Avulso";
+                    }
+
+                    const ref = db.collection(collectionDestino).doc(`pluggy_${tx.id}`);
+                    const { payload } = buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento });
+                    docsToWrite.push({ ref, payload });
+                }
+            }
+        }
+    }
+
+    await commitInChunks(db, docsToWrite);
+    const transactionsWritten = docsToWrite.length - accountsProcessed;
+    return { label, accountsProcessed, transactionsWritten };
 }
 
 module.exports = { syncCredentialSet };

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import "./index.css";
-import { ArrowCircleRightIcon } from "@phosphor-icons/react";
-import { ArrowCircleLeftIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 
 const MONTHS = [
 	"Janeiro",
@@ -66,15 +66,15 @@ export default function MonthFilter({ value, onChange }) {
 	return (
 		<div className="month-filter">
 			<button type="button" onClick={prevMonth}>
-				<ArrowCircleLeftIcon size={32} />
+				<CaretLeftIcon size={20} color="#BCE29E"/>
 			</button>
 
 			<span>
-				{MONTHS[month]} <small>{year}</small>
+				{MONTHS[month]} {/* <small>{year}</small> */}
 			</span>
 
 			<button type="button" onClick={nextMonth}>
-				<ArrowCircleRightIcon size={32} />
+				<CaretRightIcon size={20} color="#BCE29E"/>
 			</button>
 		</div>
 	);

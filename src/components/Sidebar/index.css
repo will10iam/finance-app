@@ -183,7 +183,7 @@
 }
 
 .menu-button {
-	margin: 20px 0px 0px 35px;
+	margin: 5px 0px 0px 35px;
 	background: none;
 	border: none;
 	color: #fff;
@@ -191,12 +191,14 @@
 }
 
 .layout img {
-	width: 120px;
+	width: 250px;
 	padding: 10px;
+	margin-right: 600px;
 }
 
 .layout {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	background-color: #121214;
 }
