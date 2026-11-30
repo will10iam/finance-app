@@ -622,7 +622,7 @@ module.exports = { syncCredentialSet }; */
 const { PluggyClient } = require("pluggy-sdk");
 
 const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
-const SYNC_LOOKBACK_DAYS = 10; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
+const SYNC_LOOKBACK_DAYS = 15; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
 const FIRESTORE_BATCH_LIMIT = 400;
 
 function toDateOnly(value) {
@@ -666,7 +666,8 @@ function isReceitaAvulsa(descricao) {
            desc.includes("estorno") ||
            desc.includes("reembolso") ||
            desc.includes("rendimentos") ||
-           desc.includes("valor");
+           desc.includes("valor") || 
+           desc.includes("pix devolvido");
 }
 
 function buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento }) {

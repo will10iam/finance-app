@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+/* import { useMemo, useState } from "react";
 import "./index.css";
 
 import {
@@ -194,5 +194,117 @@ export default function CategoryChart({
 				</div>
 			)}
 		</>
+	);
+}
+ */
+
+import { useMemo } from "react";
+import "./index.css";
+
+import {
+	Cell,
+	Legend,
+	Pie,
+	PieChart,
+	ResponsiveContainer,
+	Tooltip,
+} from "recharts";
+
+const COLORS = [
+	"#6DC956",
+	"#ee5d4aff",
+	"#4A9FE0",
+	"#E0B84A",
+	"#B06DE0",
+	"#4AD9C7",
+	"#E0794A",
+	"#9AA5B1",
+];
+
+function isInFilteredMonth(dataString, mesFiltro) {
+	if (!mesFiltro) return true;
+	return dataString?.slice(0, 7) === mesFiltro;
+}
+
+function formatarValorBRL(valor) {
+	return Number(valor || 0).toLocaleString("pt-BR", {
+		style: "currency",
+		currency: "BRL",
+	});
+}
+
+export default function CategoryChart({
+	items,
+	mesFiltro,
+	getDateString,
+	title,
+	emptyMessage = "Sem dados neste mês.",
+}) {
+	const dados = useMemo(() => {
+		const itensDoMes = items.filter((item) =>
+			isInFilteredMonth(getDateString(item), mesFiltro),
+		);
+
+		const totaisPorCategoria = itensDoMes.reduce((acc, item) => {
+			const categoria = item.categoria || "Sem categoria";
+			acc[categoria] = (acc[categoria] || 0) + Number(item.valor || 0);
+			return acc;
+		}, {});
+
+		return Object.entries(totaisPorCategoria)
+			.map(([categoria, total]) => ({ categoria, total }))
+			.sort((a, b) => b.total - a.total);
+	}, [items, mesFiltro, getDateString]);
+
+	return (
+		<div className="catchart-item">
+			<div className="catchart-head">
+				<h3>{title}</h3>
+			</div>
+
+			{dados.length === 0 ? (
+				<p className="catchart-empty">{emptyMessage}</p>
+			) : (
+				<div className="catchart-chart">
+					<ResponsiveContainer width="100%" height={200}>
+						<PieChart>
+							<Tooltip
+								formatter={(value) => formatarValorBRL(value)}
+								contentStyle={{
+									background: "#1c1c22",
+									border: "1px solid rgba(255,255,255,0.08)",
+									borderRadius: 8,
+									fontSize: 12,
+								}}
+								itemStyle={{ color: "#fff" }}
+							/>
+							<Legend
+								iconType="circle"
+								iconSize={8}
+								wrapperStyle={{ fontSize: 11, paddingTop: 4 }}
+							/>
+							<Pie
+								data={dados}
+								dataKey="total"
+								nameKey="categoria"
+								cx="50%"
+								cy="45%"
+								outerRadius={62}
+								stroke="rgba(28, 28, 34, 0.8)"
+								strokeWidth={2}
+								/* innerRadius={36} */
+							>
+								{dados.map((entry, index) => (
+									<Cell
+										key={entry.categoria}
+										fill={COLORS[index % COLORS.length]}
+									/>
+								))}
+							</Pie>
+						</PieChart>
+					</ResponsiveContainer>
+				</div>
+			)}
+		</div>
 	);
 }

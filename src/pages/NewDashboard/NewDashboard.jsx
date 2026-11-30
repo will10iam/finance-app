@@ -700,11 +700,13 @@ export default function Dashboard() {
         // O total de saldos agora é uma soma simples e direta das contas cadastradas (sem filtro de mês!)
         const totalSaldos = contasBancarias.reduce((acc, c) => acc + Number(c.valor || 0), 0);
 
-        console.log(totalSaldos)
+        const totalGeralReceitas = totalRecebidas + totalAReceber;
+        const totalGeralDespesas = totalPagas + totalAPagar;
+        const saldoFinal = totalGeralReceitas - totalGeralDespesas;
 
         return {
             totalRecebidas, totalAReceber, totalPagas, totalAPagar,
-            totalSaldos, despesasFiltradas, receitasFiltradas
+            totalSaldos, despesasFiltradas, receitasFiltradas, totalGeralDespesas, totalGeralReceitas, saldoFinal
         };
     }, [receitas, despesas, contasBancarias, mesFiltro]);
 
@@ -748,19 +750,19 @@ export default function Dashboard() {
                     <div className="summary-cards">
                         <div className="card border-green">
                             <p className="card-label">Receitas</p>
-                            <h3 className="card-value">{formatCurrency(resumo.totalRecebidas + resumo.totalAReceber)}</h3>
+                            <h3 className="card-value">{formatCurrency(resumo.totalGeralReceitas)}</h3>
                         </div>
                         <div className="card border-red">
                             <p className="card-label">Despesas</p>
-                            <h3 className="card-value">{formatCurrency(resumo.totalAPagar + resumo.totalPagas)}</h3>
+                            <h3 className="card-value">{formatCurrency(resumo.totalGeralDespesas)}</h3>
                         </div>
                         <div className="card border-blue">
-                            <p className="card-label">Reserva (Exemplo)</p>
-                            <h3 className="card-value">{formatCurrency(433.12)}</h3>
+                            <p className="card-label">Saldo Final do Mês</p>
+                            <h3 className="card-value">{formatCurrency(resumo.saldoFinal)}</h3>
                         </div>
                     </div>
 
-                    <div className="charts-grid">
+                    {/* <div className="charts-grid">
                         <div className="chart-card">
                             <CategoryChart
                                 items={resumo.despesasFiltradas}
@@ -781,7 +783,26 @@ export default function Dashboard() {
                                 emptyMessage="Sem receitas neste mês."
                             />
                         </div>
-                    </div>
+                    </div> */}
+
+                    <div className="chart-card charts-unified">
+	<CategoryChart
+		items={resumo.despesasFiltradas}
+		mesFiltro={mesFiltro}
+		title="Despesas por categoria"
+		getDateString={(d) => d.dataVencimento}
+		emptyMessage="Sem despesas neste mês."
+	/>
+	<CategoryChart
+		items={resumo.receitasFiltradas}
+		mesFiltro={mesFiltro}
+		title="Receitas por categoria"
+		getDateString={(r) =>
+			r.status === "Recebido" ? r.dataRecebimento : r.dataPrevisao
+		}
+		emptyMessage="Sem receitas neste mês."
+	/>
+</div>
                 </div>
 
                 {/* COLUNA DIREITA - CONTAS CADASTRADAS */}

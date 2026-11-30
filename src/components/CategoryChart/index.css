@@ -1,4 +1,4 @@
-.catchart-head {
+/* .catchart-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -64,5 +64,67 @@
 	.catchart-head {
 		flex-direction: column;
 		align-items: stretch;
+	}
+}
+ */
+
+ .charts-unified {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 24px;
+	align-items: start;
+}
+
+/* Linha divisória sutil entre os dois gráficos no desktop */
+.charts-unified .catchart-item:first-child {
+	border-right: 1px solid rgba(255, 255, 255, 0.08);
+	padding-right: 24px;
+}
+
+.catchart-item {
+	display: flex;
+	flex-direction: column;
+	min-width: 0; /* Evita que o ResponsiveContainer estoure o grid */
+}
+
+.catchart-head {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 8px;
+}
+
+.catchart-head h3 {
+	margin: 0;
+	font-size: 13px;
+	letter-spacing: 0.2px;
+	font-weight: 800;
+	color: rgba(255, 255, 255, 0.65);
+}
+
+.catchart-chart {
+	width: 100%;
+}
+
+.catchart-empty {
+	color: rgba(255, 255, 255, 0.62);
+	font-weight: 700;
+	font-size: 13px;
+	padding: 40px 0;
+	text-align: center;
+}
+
+/* Empilha no mobile/telas menores */
+@media (max-width: 768px) {
+	.charts-unified {
+		grid-template-columns: 1fr;
+		gap: 20px;
+	}
+
+	.charts-unified .catchart-item:first-child {
+		border-right: none;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		padding-right: 0;
+		padding-bottom: 20px;
 	}
 }
