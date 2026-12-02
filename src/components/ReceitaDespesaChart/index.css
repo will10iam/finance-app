@@ -1,0 +1,82 @@
+.rdchart-container {
+	display: flex;
+	flex-direction: column;
+	min-width: 0; /* Impede que o ResponsiveContainer estoure a largura do grid */
+	width: 100%;
+}
+
+.rdchart-head {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 12px;
+}
+
+.rdchart-head h3 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: 0.2px;
+	color: #bce897; /* Verde claro do protótipo */
+}
+
+.rdchart-chart {
+	width: 80%;
+	height: 250px;
+}
+
+/* Ajustes finos na legenda e textos internos do Recharts */
+.rdchart-chart .recharts-legend-item-text {
+	color: rgba(255, 255, 255, 0.85) !important;
+	font-weight: 500;
+	margin-left: 2px;
+}
+
+.rdchart-chart .recharts-cartesian-axis-tick-value {
+	fill: rgba(255, 255, 255, 0.65);
+	font-size: 12px;
+}
+
+/* Estilo do Tooltip ao passar o mouse nas barras */
+.rdchart-tooltip {
+	background-color: #1c1c22;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 10px;
+	padding: 10px 14px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.rdchart-tooltip-label {
+	margin: 0 0 6px 0;
+	font-size: 12px;
+	font-weight: 700;
+	color: rgba(255, 255, 255, 0.6);
+	text-transform: uppercase;
+}
+
+.rdchart-tooltip-item {
+	margin: 3px 0;
+	font-size: 13px;
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.rdchart-empty {
+	color: rgba(255, 255, 255, 0.55);
+	font-weight: 600;
+	font-size: 13px;
+	padding: 60px 0;
+	text-align: center;
+}
+
+@media (max-width: 768px) {
+	.rdchart-head {
+		justify-content: flex-start;
+	}
+
+	.rdchart-chart {
+		height: 210px;
+	}
+}

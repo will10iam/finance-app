@@ -514,6 +514,7 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 
 import MonthFilter from "../../components/MonthFilter";
 import CategoryChart from "../../components/CategoryChart";
+import ReceitaDespesaChart from "../../components/ReceitaDespesaChart"
 
 import { Plus, ArrowsClockwise } from "@phosphor-icons/react";
 import "./NewDashboard.css"; 
@@ -621,6 +622,7 @@ export default function Dashboard() {
     const [mesFiltro, setMesFiltro] = useState("");
     const [contasBancarias, setContasBancarias] = useState([]); // <-- Nova variável para os saldos ao vivo
     const [isSyncing, setIsSyncing] = useState(false);
+    const [gastosAvulsos, setGastosAvulsos] = useState([]);
 
     const { user } = useContext(AuthContext);
 
@@ -630,16 +632,19 @@ export default function Dashboard() {
                 const receitasQuery = query(collection(db, "receitas"), where("userID", "==", user.uid));
                 const despesasQuery = query(collection(db, "despesas"), where("userID", "==", user.uid));
                 const contasQuery = query(collection(db, "contas_bancarias"), where("userID", "==", user.uid)); // <-- Puxando da nova coleção!
+                const gastosQuery = query(collection(db, "gastos_avulsos"), where("userID", "==", user.uid));
 
-                const [receitasSnap, despesasSnap, contasSnap] = await Promise.all([
+                const [receitasSnap, despesasSnap, contasSnap, gastosSnap] = await Promise.all([
                     getDocs(receitasQuery),
                     getDocs(despesasQuery),
-                    getDocs(contasQuery)
+                    getDocs(contasQuery),
+                    getDocs(gastosQuery)
                 ]);
 
                 setReceitas(receitasSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
                 setDespesas(despesasSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
                 setContasBancarias(contasSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+                setGastosAvulsos(gastosSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
             } catch (error) {
                 console.error("Erro ao carregar dados do dashboard:", error);
             }
@@ -786,21 +791,21 @@ export default function Dashboard() {
                     </div> */}
 
                     <div className="chart-card charts-unified">
+	{/* Lado Esquerdo: Gráfico de Pizza (deixaremos pronto para os Gastos Avulsos) */}
 	<CategoryChart
-		items={resumo.despesasFiltradas}
+		items={gastosAvulsos} 
 		mesFiltro={mesFiltro}
-		title="Despesas por categoria"
-		getDateString={(d) => d.dataVencimento}
-		emptyMessage="Sem despesas neste mês."
+		title="Gastos por Categoria"
+		getDateString={(g) => g.dataPagamento || g.dataVencimento}
+		emptyMessage="Sem gastos neste mês."
 	/>
-	<CategoryChart
-		items={resumo.receitasFiltradas}
+
+	{/* Lado Direito: Gráfico de Barras Receita vs Despesas */}
+	<ReceitaDespesaChart
+		receitas={receitas}
+		despesas={despesas}
 		mesFiltro={mesFiltro}
-		title="Receitas por categoria"
-		getDateString={(r) =>
-			r.status === "Recebido" ? r.dataRecebimento : r.dataPrevisao
-		}
-		emptyMessage="Sem receitas neste mês."
+		quantidadeMeses={3}
 	/>
 </div>
                 </div>

@@ -622,8 +622,55 @@ module.exports = { syncCredentialSet }; */
 const { PluggyClient } = require("pluggy-sdk");
 
 const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
-const SYNC_LOOKBACK_DAYS = 15; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
+const SYNC_LOOKBACK_DAYS = 32; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
 const FIRESTORE_BATCH_LIMIT = 400;
+
+const DICIONARIO_CATEGORIAS_GASTOS = [
+	{
+		categoria: "Alimentação",
+		palavras: [
+			"ifood", "rappi", "ze delivery", "mercado", "supermercado",
+			"atacadao", "assai", "carrefour", "pao de acucar", "padaria",
+			"acougue", "hortifruti", "restaurante", "lanchonete", "burger",
+			"mc donalds", "bk ", "pizza", "cafe", "sorvete", "mercearia", 
+            "savegnago", "covabra", "panificadora", "gelomania"
+		]
+	},
+	{
+		categoria: "Transporte",
+		palavras: [
+			"uber", "99app", "99pop", "posto", "combustivel", "shell",
+			"ipiranga", "petrobras", "estacionamento", "estapar", "sem parar",
+			"veloe", "pedagio", "ipva", "detran", "mecanica", "auto pecas",
+			"lavacar", "borracharia", "um pneus"
+		]
+	},
+	{
+		categoria: "Saúde",
+		palavras: [
+			"farmacia", "drogaria", "droga raia", "drogasil", "pague menos",
+			"ultrafarma", "panvel", "hospital", "clinica", "laboratorio",
+			"exame", "consulta", "dentista", "odont", "unimed", "bradesco saude",
+			"amil", "sulamerica", "academia", "smartfit", "wellhub", "totalpass", "drogalim"
+		]
+	},
+	{
+		categoria: "Casa & Contas",
+		palavras: [
+			"cpfl", "enel", "light", "sabesp", "sanasa", "comgas",
+			"vivo", "claro", " tim ", " oi ", "internet", "condominio",
+			"aluguel", "iptu", "leroy merlin", "telhanorte", "camicado", "desktop s.a", "amelia"
+		]
+	},
+	{
+		categoria: "Lazer & Assinaturas",
+		palavras: [
+			"netflix", "spotify", "amazon prime", "disney", " hbo ", " max ",
+			"youtube", "apple.com", "google play", "steam", "playstation",
+			"xbox", "cinema", "ingresso", "sympla", "shopping", "henri", "pierry", "ebn", "society"
+		]
+	},
+];
 
 function toDateOnly(value) {
     if (!value) return null;
@@ -667,7 +714,35 @@ function isReceitaAvulsa(descricao) {
            desc.includes("reembolso") ||
            desc.includes("rendimentos") ||
            desc.includes("valor") || 
-           desc.includes("pix devolvido");
+           desc.includes("pix devolvido") ||
+           desc.includes("transferencia recebida") || 
+           desc.includes("entrada rend");
+}
+
+function inferirCategoriaGasto(descricao) {
+	if (!descricao) return "Outros";
+	const desc = descricao
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "");
+
+	// Versão colada sem espaços para pegar variações como "mc donalds" vs "mcdonalds"
+	const descSemEspacos = desc.replace(/\s+/g, "");
+
+	for (const regra of DICIONARIO_CATEGORIAS_GASTOS) {
+		const bateu = regra.palavras.some((palavra) => {
+			// Para palavras muito curtas com espaço intencional (ex: "bk ", "oi "), testa só com espaço
+			if (palavra.startsWith(" ") || palavra.endsWith(" ")) {
+				return desc.includes(palavra);
+			}
+			const palavraSemEspacos = palavra.replace(/\s+/g, "");
+			return desc.includes(palavra) || descSemEspacos.includes(palavraSemEspacos);
+		});
+
+		if (bateu) return regra.categoria;
+	}
+
+	return "Outros";
 }
 
 function buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento }) {
@@ -863,17 +938,27 @@ async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, 
                     // 3. Não achou lançamento manual: decide se vai para coleção avulsa ou principal
                     let collectionDestino = colecaoPrincipal;
                     let tipoDocumento = isCredit ? "Receita" : "Despesa";
+                    let categoriaFinal = categoria.nomeCategoria;
 
                     if (isCredit && isReceitaAvulsa(tx.description)) {
                         collectionDestino = "receitas_avulsas";
                         tipoDocumento = "Receita Avulsa";
+                        categoriaFinal = "Outros"
                     } else if (!isCredit && isGastoAvulso(tx.description)) {
                         collectionDestino = "gastos_avulsos";
                         tipoDocumento = "Gasto Avulso";
+                        categoriaFinal = inferirCategoriaGasto(tx.description);
                     }
 
                     const ref = db.collection(collectionDestino).doc(`pluggy_${tx.id}`);
-                    const { payload } = buildTransactionPayload({ tx, account, categoria, ownerUID, label, tipoDocumento });
+                    const { payload } = buildTransactionPayload({ 
+                        tx, 
+                        account, 
+                        categoria: {id: categoria.id, nomeCategoria: categoriaFinal},
+                        ownerUID, 
+                        label, 
+                        tipoDocumento 
+                    });
                     docsToWrite.push({ ref, payload });
                 }
             }
