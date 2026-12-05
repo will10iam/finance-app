@@ -622,7 +622,7 @@ module.exports = { syncCredentialSet }; */
 const { PluggyClient } = require("pluggy-sdk");
 
 const IMPORT_CATEGORY_NAME = "Importado (Open Finance)";
-const SYNC_LOOKBACK_DAYS = 32; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
+const SYNC_LOOKBACK_DAYS = 10; // Aumentado de 3 para 10 dias para não perder fins de semana/feriados
 const FIRESTORE_BATCH_LIMIT = 400;
 
 const DICIONARIO_CATEGORIAS_GASTOS = [
@@ -633,7 +633,9 @@ const DICIONARIO_CATEGORIAS_GASTOS = [
 			"atacadao", "assai", "carrefour", "pao de acucar", "padaria",
 			"acougue", "hortifruti", "restaurante", "lanchonete", "burger",
 			"mc donalds", "bk ", "pizza", "cafe", "sorvete", "mercearia", 
-            "savegnago", "covabra", "panificadora", "gelomania"
+            "savegnago", "covabra", "panificadora", "gelomania",
+            // Categorias em inglês da Pluggy
+			"food", "restaurant", "supermarket", "groceries", "bakery"
 		]
 	},
 	{
@@ -642,7 +644,9 @@ const DICIONARIO_CATEGORIAS_GASTOS = [
 			"uber", "99app", "99pop", "posto", "combustivel", "shell",
 			"ipiranga", "petrobras", "estacionamento", "estapar", "sem parar",
 			"veloe", "pedagio", "ipva", "detran", "mecanica", "auto pecas",
-			"lavacar", "borracharia", "um pneus"
+			"lavacar", "borracharia", "um pneus",
+            // Categorias em inglês da Pluggy
+			"fuel", "parking", "automotive", "taxi", "transport",
 		]
 	},
 	{
@@ -651,7 +655,9 @@ const DICIONARIO_CATEGORIAS_GASTOS = [
 			"farmacia", "drogaria", "droga raia", "drogasil", "pague menos",
 			"ultrafarma", "panvel", "hospital", "clinica", "laboratorio",
 			"exame", "consulta", "dentista", "odont", "unimed", "bradesco saude",
-			"amil", "sulamerica", "academia", "smartfit", "wellhub", "totalpass", "drogalim"
+			"amil", "sulamerica", "academia", "smartfit", "wellhub", "totalpass", "drogalim",
+            // Categorias em inglês da Pluggy
+			"pharmacy", "health", "hospital", "doctor", "fitness"
 		]
 	},
 	{
@@ -659,7 +665,9 @@ const DICIONARIO_CATEGORIAS_GASTOS = [
 		palavras: [
 			"cpfl", "enel", "light", "sabesp", "sanasa", "comgas",
 			"vivo", "claro", " tim ", " oi ", "internet", "condominio",
-			"aluguel", "iptu", "leroy merlin", "telhanorte", "camicado", "desktop s.a", "amelia"
+			"aluguel", "iptu", "leroy merlin", "telhanorte", "camicado", "desktop s.a", "amelia",
+             // Categorias em inglês da Pluggy
+			"utilities", "telecom", "housing", "electricity", "water"
 		]
 	},
 	{
@@ -667,7 +675,9 @@ const DICIONARIO_CATEGORIAS_GASTOS = [
 		palavras: [
 			"netflix", "spotify", "amazon prime", "disney", " hbo ", " max ",
 			"youtube", "apple.com", "google play", "steam", "playstation",
-			"xbox", "cinema", "ingresso", "sympla", "shopping", "henri", "pierry", "ebn", "society"
+			"xbox", "cinema", "ingresso", "sympla", "shopping", "henri", "pierry", "ebn", "society",
+            // Categorias em inglês da Pluggy
+			"entertainment", "streaming", "leisure", "subscription"
 		]
 	},
 ];
@@ -685,6 +695,27 @@ async function ensureImportCategoria(db) {
     return { id: ref.id, nomeCategoria: IMPORT_CATEGORY_NAME };
 }
 
+function extrairTextoCompletoTx(tx) {
+    return [
+        tx.description,
+        tx.descriptionRaw,
+        tx.merchant?.name,
+        tx.merchant?.businessName,
+        tx.category
+    ].filter(Boolean).join(" ");
+}
+
+function isMovimentacaoInvestimento(descricao) {
+    if (!descricao) return false;
+    const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return desc.includes("aplicacao de cdb") ||
+           desc.includes("resgate de cdb") ||
+           desc.includes("aplicacao cdb") ||
+           desc.includes("resgate cdb") ||
+           desc.includes("aplicacao rdb") ||
+           desc.includes("resgate rdb");
+}
+
 function isGastoAvulso(descricao) {
     if (!descricao) return false;
     const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -699,7 +730,10 @@ function isGastoAvulso(descricao) {
            desc.includes("pagamento de fatura") ||
            desc.includes("pagamento de pix") ||
            desc.includes("pagamento de boleto") ||
-           desc.includes("transferencia enviada");
+           desc.includes("transferencia enviada") || 
+           desc.includes("debito em cartao") ||
+           desc.includes("debito de cartao");
+            // <-- C6 Bank
 }
 
 function isReceitaAvulsa(descricao) {
@@ -875,6 +909,7 @@ async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, 
     const dateFrom = dateFromObj.toISOString().slice(0, 10);
 
     let accountsProcessed = 0;
+    let investmentsProcessed = 0;
     const docsToWrite = [];
     const idsJaConciliados = new Set();
 
@@ -902,10 +937,15 @@ async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, 
                 const isCredit = tx.type === "CREDIT";
                 const valorTx = Math.abs(tx.amount);
                 const dataTx = toDateOnly(tx.date);
+                const textoCompleto = extrairTextoCompletoTx(tx);
 
-                // 1. Verifica se essa transação já foi processada em qualquer coleção
+                // 1. Ignora movimentações internas de CDB/RDB para não duplicar com o card de Investimentos
+                if (isMovimentacaoInvestimento(textoCompleto)) continue;
+
+                // 2. Verifica se essa transação já foi processada em qualquer coleção
                 const jaProcessada = await transacaoJaExiste(db, tx.id, isCredit);
                 if (jaProcessada) continue;
+                
 
                 // 2. Tenta conciliar PRIMEIRO na coleção principal ('receitas' ou 'despesas')
                 const colecaoPrincipal = isCredit ? "receitas" : "despesas";
@@ -992,8 +1032,8 @@ async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, 
 
 
     await commitInChunks(db, docsToWrite);
-    const transactionsWritten = docsToWrite.length - accountsProcessed;
-    return { label, accountsProcessed, transactionsWritten };
+    const transactionsWritten = docsToWrite.length - accountsProcessed - investmentsProcessed;
+    return { label, accountsProcessed, transactionsWritten, investmentsProcessed };
 }
 
 module.exports = { syncCredentialSet };
