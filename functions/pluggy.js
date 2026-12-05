@@ -963,7 +963,33 @@ async function syncCredentialSet({ db, ownerUID, label, clientId, clientSecret, 
                 }
             }
         }
+        // Busca investimentos vinculados a este itemId (CDBs do C6, Caixinhas, Tesouro, etc.)
+            try {
+                const investmentsResponse = await client.fetchInvestments(itemId);
+                const investments = investmentsResponse?.results ?? investmentsResponse ?? [];
+    
+                for (const inv of investments) {
+                    const invRef = db.collection("investimentos").doc(`pluggy_inv_${inv.id}`);
+                    const invPayload = {
+                        nome: inv.name || "Investimento",
+                        tipo: inv.type || "FIXED_INCOME",
+                        subtipo: inv.subtype || "",
+                        valorAtual: Number(inv.balance || 0),
+                        valorAplicado: Number(inv.amount || inv.balance || 0),
+                        instituicao: inv.institution?.name || label,
+                        userID: ownerUID,
+                        origem: "pluggy",
+                        pluggyTitular: label,
+                        pluggyInvestmentId: inv.id,
+                        dataAtualizacao: new Date(),
+                    };
+                    docsToWrite.push({ ref: invRef, payload: invPayload });
+                }
+            } catch (errInv) {
+                console.log(`Aviso ao buscar investimentos do item ${itemId}:`, errInv.message);
+            }
     }
+
 
     await commitInChunks(db, docsToWrite);
     const transactionsWritten = docsToWrite.length - accountsProcessed;

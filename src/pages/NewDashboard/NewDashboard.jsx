@@ -515,6 +515,7 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import MonthFilter from "../../components/MonthFilter";
 import CategoryChart from "../../components/CategoryChart";
 import ReceitaDespesaChart from "../../components/ReceitaDespesaChart"
+import InvestimentosCard from "../../components/InvestimentosCard"; // ajuste o caminho conforme sua estrutura
 
 import { Plus, ArrowsClockwise } from "@phosphor-icons/react";
 import "./NewDashboard.css"; 
@@ -623,6 +624,7 @@ export default function Dashboard() {
     const [contasBancarias, setContasBancarias] = useState([]); // <-- Nova variável para os saldos ao vivo
     const [isSyncing, setIsSyncing] = useState(false);
     const [gastosAvulsos, setGastosAvulsos] = useState([]);
+    const [investimentos, setInvestimentos] = useState([]);
 
     const { user } = useContext(AuthContext);
 
@@ -633,18 +635,21 @@ export default function Dashboard() {
                 const despesasQuery = query(collection(db, "despesas"), where("userID", "==", user.uid));
                 const contasQuery = query(collection(db, "contas_bancarias"), where("userID", "==", user.uid)); // <-- Puxando da nova coleção!
                 const gastosQuery = query(collection(db, "gastos_avulsos"), where("userID", "==", user.uid));
+                const investimentosQuery = query(collection(db, "investimentos"), where("userID", "==", user.uid));
 
-                const [receitasSnap, despesasSnap, contasSnap, gastosSnap] = await Promise.all([
+                const [receitasSnap, despesasSnap, contasSnap, gastosSnap, investimentosSnap] = await Promise.all([
                     getDocs(receitasQuery),
                     getDocs(despesasQuery),
                     getDocs(contasQuery),
-                    getDocs(gastosQuery)
+                    getDocs(gastosQuery),
+                    getDocs(investimentosQuery)
                 ]);
 
                 setReceitas(receitasSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
                 setDespesas(despesasSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
                 setContasBancarias(contasSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
                 setGastosAvulsos(gastosSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+                setInvestimentos(investimentosSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
             } catch (error) {
                 console.error("Erro ao carregar dados do dashboard:", error);
             }
@@ -791,23 +796,23 @@ export default function Dashboard() {
                     </div> */}
 
                     <div className="chart-card charts-unified">
-	{/* Lado Esquerdo: Gráfico de Pizza (deixaremos pronto para os Gastos Avulsos) */}
-	<CategoryChart
+	            {/* Lado Esquerdo: Gráfico de Pizza (deixaremos pronto para os Gastos Avulsos) */}
+	            <CategoryChart
 		items={gastosAvulsos} 
 		mesFiltro={mesFiltro}
 		title="Gastos por Categoria"
 		getDateString={(g) => g.dataPagamento || g.dataVencimento}
 		emptyMessage="Sem gastos neste mês."
-	/>
+	            />
 
-	{/* Lado Direito: Gráfico de Barras Receita vs Despesas */}
-	<ReceitaDespesaChart
-		receitas={receitas}
+	            {/* Lado Direito: Gráfico de Barras Receita vs Despesas */}
+	            <ReceitaDespesaChart
+	    	receitas={receitas}
 		despesas={despesas}
 		mesFiltro={mesFiltro}
 		quantidadeMeses={3}
-	/>
-</div>
+	            />
+        </div>
                 </div>
 
                 {/* COLUNA DIREITA - CONTAS CADASTRADAS */}
@@ -861,6 +866,14 @@ export default function Dashboard() {
                             <p className="total-value">{formatCurrency(resumo.totalSaldos)}</p>
                         </div>
                     </div>
+
+                    <div className="dashboard-bottom-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
+   
+
+    <InvestimentosCard
+        investimentos={investimentos}
+    />
+</div>
                 </div>
             </div>
         </div>
