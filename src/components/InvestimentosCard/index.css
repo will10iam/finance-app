@@ -32,8 +32,8 @@
 
 .investimentos-card {
 	background-color: #242327;
-	border: 1px solid rgba(0, 230, 118, 0.22);
-	border-top: 4px solid #00e676;
+	border: 1px solid transparent;
+	border-top: 6px solid #00e676;
 	border-radius: 18px;
 	overflow: hidden;
 	display: flex;

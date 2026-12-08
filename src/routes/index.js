@@ -129,7 +129,7 @@ function RoutesApp() {
 
 			{/* Privadas (com Layout automático) */}
 			<Route element={<PrivateLayout />}>
-				<Route path="/" element={<Dashboard />} />
+				<Route path="/" element={<NewDashboard />} />
 				<Route path="/categorias" element={<Categoria />} />
 
 				<Route path="/newReceita" element={<NewReceita />} />
@@ -142,7 +142,7 @@ function RoutesApp() {
 				<Route path="/saldos/:id" element={<EditSaldo />} />
 
 				<Route path="/transacoes" element={<Transacoes />} />
-				<Route path="/newdashboard" element={<NewDashboard />} />
+				{/* <Route path="/newdashboard" element={<Dashboard />} /> */}
 			</Route>
 		</Routes>
 	);

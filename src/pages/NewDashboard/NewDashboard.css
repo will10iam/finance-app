@@ -117,19 +117,27 @@
 .summary-cards {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 16px;
+    width: 100%;
 }
 
 @media(min-width: 768px) {
     .summary-cards {
         grid-template-columns: repeat(3, 1fr);
+        
     }
 }
 
 .card {
-    background-color: #18181B;
-    border-radius: 1rem;
-    padding: 2rem;
+    background-color: #1e1e24;
+    border: none;
+    border-left: 6px solid transparent;
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
 }
 
 .card h3{
@@ -142,16 +150,13 @@
     font-size: 1rem;
 }
 .card.border-green { 
-    border: 1px solid #6DC956; 
-    border-left-width: 8px;
+   border-left-color: #b5e48c;
 }
 .card.border-red { 
-    border: 1px solid #ee5d4aff; 
-    border-left-width: 8px;
+    border-left-color: #e07a7a;
 }
 .card.border-blue { 
-    border: 1px solid #3498db; 
-    border-left-width: 8px; 
+    border-left-color: #6ea8fe; 
 }
 
 
@@ -179,7 +184,10 @@
 
 /* Painel de Contas Cadastradas */
 .accounts-panel {
-    border: 1px solid rgb(255, 240, 26);
+    background-color: #1e1e24;
+    border: none;
+    border-top: 6px solid transparent;
+    border-top-color: rgb(255, 240, 26);
     border-top-width: 8px;
     border-radius: 1.5rem;
     padding: 1.5rem;
