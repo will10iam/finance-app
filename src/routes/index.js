@@ -112,7 +112,7 @@ import SignUp from "../pages/SignUp";
 import Categoria from "../pages/Categoria";
 import NewReceita from "../pages/NewReceita";
 import NewDespesa from "../pages/NewDespesa";
-import Dashboard from "../pages/Dashboard";
+/* import Dashboard from "../pages/Dashboard"; */
 import Transacoes from "../pages/Transações";
 import Saldos from "../pages/Saldos";
 import EditSaldo from "../pages/EditarSaldo";
