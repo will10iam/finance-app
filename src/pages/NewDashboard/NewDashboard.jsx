@@ -518,6 +518,7 @@ import CategoryChart from "../../components/CategoryChart";
 import ReceitaDespesaChart from "../../components/ReceitaDespesaChart"
 import InvestimentosCard from "../../components/InvestimentosCard";
 import ObjetivosCard from "../../components/ObjetivosCard"; // ajuste o caminho conforme sua estrutura
+import ContasBancariasCard from "../../components/ContasBancariasCard"; // ajuste o caminho se criou uma pasta com index.jsx
 
 import { Plus, ArrowsClockwise } from "@phosphor-icons/react";
 import "./NewDashboard.css"; 
@@ -830,7 +831,8 @@ export default function Dashboard() {
 
                 {/* COLUNA DIREITA - CONTAS CADASTRADAS */}
                 <div className="sidebar-column">
-                    <div className="accounts-panel">
+
+                    {/*    <div className="accounts-panel">
                         <div className="accounts-header">
                             <h3>Contas Cadastradas</h3>
                             <button className="btn-add" onClick={handleSyncPluggy} disabled={isSyncing}>
@@ -878,16 +880,16 @@ export default function Dashboard() {
                             <p className="summary-label">Saldo em Contas</p>
                             <p className="total-value">{formatCurrency(resumo.totalSaldos)}</p>
                         </div>
-                    </div>
+                    </div> */}
+
+                    <ContasBancariasCard contas={contas} />
 
                     <div className="dashboard-bottom-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
-   
-
-    <InvestimentosCard
-        investimentos={investimentos}
-    />
-</div>
-                </div>
+                        <InvestimentosCard
+                            investimentos={investimentos}
+                        />
+                    </div>
+                </div> 
             </div>
         </div>
     );
