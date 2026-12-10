@@ -1,4 +1,4 @@
-.investimentos-section {
+/* .investimentos-section {
 	width: 100%;
 	margin-top: 24px;
 }
@@ -188,6 +188,143 @@
 	letter-spacing: 0.5px;
 	cursor: pointer;
 	transition: background-color 0.2s;
+}
+
+.investimentos-btn-vermais:hover {
+	background-color: rgba(124, 77, 255, 0.08);
+} */
+
+.investimentos-card-container {
+	width: 100%;
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 18px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	margin-top: 50px;
+}
+
+/* Cabeçalho idêntico ao ContasBancariasCard */
+.investimentos-card-header {
+	padding: 22px 24px 20px 24px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	background-color: #1e1e24;
+}
+
+.investimentos-card-titulo-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.8px;
+	color: rgba(255, 255, 255, 0.62);
+	margin-bottom: 10px;
+}
+
+.investimentos-card-total-geral {
+	font-size: 28px;
+	font-weight: 700;
+	color: #ffffff;
+	letter-spacing: -0.5px;
+}
+
+/* Lista */
+.investimentos-card-lista {
+	display: flex;
+	flex-direction: column;
+}
+
+.investimentos-card-vazio {
+	padding: 24px;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.5);
+	text-align: center;
+}
+
+.investimento-item-row {
+	padding: 18px 24px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.investimento-item-row:last-child {
+	border-bottom: none;
+}
+
+.investimento-item-esquerda {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.investimento-item-icone {
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background-color: rgba(34, 197, 94, 0.12);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.investimento-item-textos {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.investimento-item-nome {
+	font-size: 14px;
+	font-weight: 500;
+	color: #f3f4f6;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.investimento-item-subtitulo {
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.48);
+}
+
+.investimento-item-subtitulo strong {
+	color: rgba(255, 255, 255, 0.78);
+	font-weight: 600;
+}
+
+.investimento-item-saldo {
+	font-size: 15px;
+	font-weight: 600;
+	color: #22c55e;
+	flex-shrink: 0;
+}
+
+/* Rodapé VER MAIS */
+.investimentos-card-acao {
+	border-top: 1px solid rgba(255, 255, 255, 0.06);
+	display: flex;
+	justify-content: center;
+}
+
+.investimentos-btn-vermais {
+	width: 100%;
+	background: transparent;
+	border: none;
+	padding: 15px;
+	color: #7c4dff;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.6px;
+	cursor: pointer;
+	transition: background-color 0.2s ease;
 }
 
 .investimentos-btn-vermais:hover {

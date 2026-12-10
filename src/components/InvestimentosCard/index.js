@@ -1,4 +1,4 @@
-import { useState } from "react";
+/* import { useState } from "react";
 import { TrendUpIcon, VaultIcon } from "@phosphor-icons/react";
 import "./index.css";
 
@@ -132,6 +132,126 @@ export default function InvestimentosCard({ investimentos = [] }) {
 					</div>
 				)}
 			</div>
+		</section>
+	);
+} */
+
+import { useState, useMemo } from "react";
+import { TrendUpIcon, VaultIcon } from "@phosphor-icons/react";
+import "./index.css";
+
+function formatarValorBRL(valor) {
+	return Number(valor || 0).toLocaleString("pt-BR", {
+		style: "currency",
+		currency: "BRL",
+	});
+}
+
+function traduzirTipoInvestimento(tipo) {
+	const mapa = {
+		FIXED_INCOME: "Renda Fixa",
+		MUTUAL_FUND: "Fundo",
+		EQUITY: "Ações",
+		ETF: "ETF",
+		SECURITY: "Título",
+		COE: "COE",
+	};
+	return mapa[tipo] || "Aplicação";
+}
+
+export default function InvestimentosCard({ investimentos = [] }) {
+	const [limiteVisivel, setLimiteVisivel] = useState(3);
+
+	const totalInvestido = useMemo(() => {
+		return investimentos.reduce(
+			(acc, item) => acc + Number(item.valorAtual || 0),
+			0
+		);
+	}, [investimentos]);
+
+	// Ordena do maior saldo para o menor e calcula a representatividade (%) de cada ativo
+	const investimentosOrdenados = useMemo(() => {
+		return [...investimentos]
+			.sort((a, b) => Number(b.valorAtual || 0) - Number(a.valorAtual || 0))
+			.map((inv) => {
+				const atual = Number(inv.valorAtual || 0);
+				const percentual =
+					totalInvestido > 0 ? ((atual / totalInvestido) * 100).toFixed(1) : "0.0";
+				return { ...inv, percentual };
+			});
+	}, [investimentos, totalInvestido]);
+
+	const investimentosVisiveis = investimentosOrdenados.slice(0, limiteVisivel);
+	const temMaisParaMostrar = limiteVisivel < investimentosOrdenados.length;
+
+	function handleToggleVerMais() {
+		if (temMaisParaMostrar) {
+			setLimiteVisivel((prev) => prev + 3);
+		} else {
+			setLimiteVisivel(3);
+		}
+	}
+
+	return (
+		<section className="investimentos-card-container">
+			{/* Cabeçalho idêntico ao de Contas Bancárias */}
+			<div className="investimentos-card-header">
+				<div className="investimentos-card-titulo-row">
+					<TrendUpIcon size={18} color="#22c55e" weight="bold" />
+					<span>INVESTIMENTOS & RESERVA</span>
+				</div>
+				<div className="investimentos-card-total-geral">
+					{formatarValorBRL(totalInvestido)}
+				</div>
+			</div>
+
+			{/* Lista de ativos */}
+			<div className="investimentos-card-lista">
+				{investimentosVisiveis.length === 0 ? (
+					<div className="investimentos-card-vazio">
+						Nenhum investimento sincronizado ainda.
+					</div>
+				) : (
+					investimentosVisiveis.map((inv) => {
+						const atual = Number(inv.valorAtual || 0);
+
+						return (
+							<div key={inv.id} className="investimento-item-row">
+								<div className="investimento-item-esquerda">
+									<div className="investimento-item-icone">
+										<VaultIcon size={18} color="#22c55e" weight="duotone" />
+									</div>
+
+									<div className="investimento-item-textos">
+										<span className="investimento-item-nome">{inv.nome}</span>
+										<span className="investimento-item-subtitulo">
+											{traduzirTipoInvestimento(inv.tipo)} ·{" "}
+											<strong>{inv.percentual}%</strong>
+										</span>
+									</div>
+								</div>
+
+								<span className="investimento-item-saldo">
+									{formatarValorBRL(atual)}
+								</span>
+							</div>
+						);
+					})
+				)}
+			</div>
+
+			{/* Botão VER MAIS no rodapé */}
+			{investimentosOrdenados.length > 3 && (
+				<div className="investimentos-card-acao">
+					<button
+						type="button"
+						className="investimentos-btn-vermais"
+						onClick={handleToggleVerMais}
+					>
+						{temMaisParaMostrar ? "VER MAIS" : "VER MENOS"}
+					</button>
+				</div>
+			)}
 		</section>
 	);
 }

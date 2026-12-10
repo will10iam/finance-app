@@ -1,12 +1,16 @@
-import { useMemo } from "react";
-import { BankIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import { ArrowsClockwiseIcon, BankIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import "./index.css";
 
 // Importe as imagens dos bancos da sua pasta src/assets/
 import logoC6 from "../../assets/c6.svg";
-/* import logoItau from "../../assets/itau.png"; */
+import logoItau from "../../assets/itau.png";
 import logoNubank from "../../assets/nu.svg";
 // Adicione outras conforme necessário (ex: import logoInter from "../assets/inter.png";)
+
+import { Plus, ArrowsClockwise } from "@phosphor-icons/react";
+
+import { getFunctions, httpsCallable } from "firebase/functions";
 
 function formatarValorBRL(valor) {
 	return Number(valor || 0).toLocaleString("pt-BR", {
@@ -48,6 +52,9 @@ function identificarBanco(conta) {
 }
 
 export default function ContasBancariasCard({ contas = [] }) {
+
+	 const [isSyncing, setIsSyncing] = useState(false);
+
 	const totalGeral = useMemo(() => {
 		return contas.reduce((acc, c) => acc + Number(c.valor || 0), 0);
 	}, [contas]);
@@ -84,12 +91,32 @@ export default function ContasBancariasCard({ contas = [] }) {
 			.sort((a, b) => b.saldoTotal - a.saldoTotal);
 	}, [contas, totalGeral]);
 
+	const handleSyncPluggy = async () => {
+			setIsSyncing(true);
+			try {
+				const functions = getFunctions();
+				const syncNow = httpsCallable(functions, 'syncPluggyNow');
+				await syncNow();
+				alert("Sincronização concluída!");
+				window.location.reload(); 
+			} catch (error) {
+				console.error("Erro ao sincronizar:", error);
+				alert("Erro ao sincronizar. Verifique o console.");
+			} finally {
+				setIsSyncing(false);
+			}
+		};
+
 	return (
 		<section className="contas-card-container">
 			<div className="contas-card-header">
 				<div className="contas-card-titulo-row">
 					<BankIcon size={18} color="#f43f5e" weight="bold" />
 					<span>CONTAS BANCÁRIAS</span>
+
+					<button className="btn-add" onClick={handleSyncPluggy} disabled={isSyncing}>
+                                {isSyncing ? <ArrowsClockwiseIcon size={20} className="spin-animation" /> : <ArrowsClockwiseIcon size={20} />}
+                    </button>
 				</div>
 				<div className="contas-card-total-geral">
 					{formatarValorBRL(totalGeral)}

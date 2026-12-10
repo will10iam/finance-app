@@ -831,63 +831,10 @@ export default function Dashboard() {
 
                 {/* COLUNA DIREITA - CONTAS CADASTRADAS */}
                 <div className="sidebar-column">
-
-                    {/*    <div className="accounts-panel">
-                        <div className="accounts-header">
-                            <h3>Contas Cadastradas</h3>
-                            <button className="btn-add" onClick={handleSyncPluggy} disabled={isSyncing}>
-                                {isSyncing ? <ArrowsClockwise size={20} className="spin-animation" /> : <Plus size={20} />}
-                            </button>
-                        </div>
-
-                        <div className="accounts-list">
-                            {contasBancarias.length === 0 ? (
-                                <p className="empty-message">Nenhuma conta encontrada.</p>
-                            ) : (
-                                contasBancarias.map((conta) => {
-                                    const bankStyle = getBankStyles(conta.descricao);
-                                    return (
-                                        <div key={conta.id} className="account-item">
-                                            <div className="account-info">
-                                                <div 
-                                                    className="bank-icon" 
-                                                    style={{ backgroundColor: bankStyle.bg, color: bankStyle.color, width: "44px",
-                                                    height: "44px",
-                                                    borderRadius: "50%",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    flexShrink: 0,
-                                                    border: conta.descricao?.toLowerCase().includes("c6") ? "1px solid #2e2e32" : "none"}}
-                                                >
-                                                    {bankStyle.logo}
-                                                </div>
-                                                <div>
-                                                    <p className="account-name">{conta.descricao}</p>
-                                                    <p className="account-label">Saldo Atual</p>
-                                                </div>
-                                            </div>
-                                            <span className="account-balance">
-                                                {formatCurrency(Number(conta.valor || 0))}
-                                            </span>
-                                        </div>
-                                    );
-                                })
-                            )}
-                        </div>
-
-                        <div className="accounts-total">
-                            <p className="summary-label">Saldo em Contas</p>
-                            <p className="total-value">{formatCurrency(resumo.totalSaldos)}</p>
-                        </div>
-                    </div> */}
-
-                    <ContasBancariasCard contas={contas} />
+                    <ContasBancariasCard contas={contasBancarias} />
 
                     <div className="dashboard-bottom-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
-                        <InvestimentosCard
-                            investimentos={investimentos}
-                        />
+                        <InvestimentosCard investimentos={investimentos} />
                     </div>
                 </div> 
             </div>

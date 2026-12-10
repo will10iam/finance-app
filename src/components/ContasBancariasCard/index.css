@@ -11,6 +11,7 @@
 .contas-card-header {
 	padding: 22px 24px 20px 24px;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	background-color: #1e1e24;
 }
 
 .contas-card-titulo-row {
