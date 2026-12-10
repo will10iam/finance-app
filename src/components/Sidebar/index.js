@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import "./index.css";
 import LogOut from "../LogOutButton";
 import logo from "../../assets/logo5.png";
+import Usuario from "../UsuarioLogado"
 
 export default function Sidebar({ isOpen, onClose }) {
 	const [openCadastro, setOpenCadastro] = useState(false);
@@ -73,7 +74,7 @@ export default function Sidebar({ isOpen, onClose }) {
 						}
 						onClick={onClose}
 					>
-						Transações
+						Receitas e Despesas
 					</NavLink>
 
 					<button
@@ -101,7 +102,7 @@ export default function Sidebar({ isOpen, onClose }) {
 							Categoria
 						</NavLink>
 
-						<NavLink
+						{/* <NavLink
 							to="/newReceita"
 							className={({ isActive }) =>
 								`sidebar-sublink ${isActive ? "active" : ""}`
@@ -119,21 +120,33 @@ export default function Sidebar({ isOpen, onClose }) {
 							onClick={onClose}
 						>
 							Nova Despesa
-						</NavLink>
+						</NavLink> */}
 
 						<NavLink
-							to="/saldos"
+							to="/contasBancarias"
 							className={({ isActive }) =>
 								`sidebar-sublink ${isActive ? "active" : ""}`
 							}
 							onClick={onClose}
 						>
-							Saldos
+							Contas Bancárias
+						</NavLink>
+
+						<NavLink
+							to="/objetivos"
+							className={({ isActive }) =>
+								`sidebar-sublink ${isActive ? "active" : ""}`
+							}
+							onClick={onClose}
+						>
+							Objetivos
 						</NavLink>
 					</div>
 				</nav>
 
+
 				<div className="sidebar-footer">
+					<Usuario/>
 					<LogOut />
 				</div>
 			</aside>

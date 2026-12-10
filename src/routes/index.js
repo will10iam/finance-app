@@ -114,9 +114,9 @@ import NewReceita from "../pages/NewReceita";
 import NewDespesa from "../pages/NewDespesa";
 /* import Dashboard from "../pages/Dashboard"; */
 import Transacoes from "../pages/Transações";
-import Saldos from "../pages/Saldos";
+import ContasBancarias from "../pages/contasBancarias";
 import EditSaldo from "../pages/EditarSaldo";
-import NewDashboard from "../pages/NewDashboard/NewDashboard";
+import NewDashboard from "../pages/novoDashboard/NewDashboard";
 
 import PrivateLayout from "./PrivateLayout";
 
@@ -138,7 +138,7 @@ function RoutesApp() {
 				<Route path="/newDespesa" element={<NewDespesa />} />
 				<Route path="/newDespesa/:id" element={<NewDespesa />} />
 
-				<Route path="/saldos" element={<Saldos />} />
+				<Route path="/contasBancarias" element={<ContasBancarias />} />
 				<Route path="/saldos/:id" element={<EditSaldo />} />
 
 				<Route path="/transacoes" element={<Transacoes />} />

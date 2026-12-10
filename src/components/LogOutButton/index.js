@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { AuthContext } from "../../contexts/auth";
 import { useNavigate } from "react-router-dom";
 import "./index.css";
+import { PowerIcon } from "@phosphor-icons/react";
 
 export default function LogOutButton() {
 	const { logout } = useContext(AuthContext);
@@ -18,7 +19,7 @@ export default function LogOutButton() {
 
 	return (
 		<button type="button" className="logout-btn" onClick={handleLogOut}>
-			Deslogar
+			<PowerIcon size={25} color="#FFF"/>
 		</button>
 	);
 }

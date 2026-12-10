@@ -11,7 +11,7 @@ import { PluggyButton } from "../../components/Pluggy/PluggyButton";
 import Title from "../../components/Title";
 import "./index.css";
 
-export default function Saldos() {
+export default function ContasBancarias() {
 	const [descricao, setDescricao] = useState("");
 	const [valor, setValor] = useState("");
 	const [dataAtualizacao, setDataAtualizacao] = useState("");
