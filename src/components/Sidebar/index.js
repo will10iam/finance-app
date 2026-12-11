@@ -3,7 +3,11 @@ import { NavLink } from "react-router-dom";
 import "./index.css";
 import LogOut from "../LogOutButton";
 import logo from "../../assets/logo5.png";
-import Usuario from "../UsuarioLogado"
+import Usuario from "../UsuarioLogado";
+
+import {
+	WalletIcon,
+} from "@phosphor-icons/react";
 
 export default function Sidebar({ isOpen, onClose }) {
 	const [openCadastro, setOpenCadastro] = useState(false);
@@ -75,6 +79,14 @@ export default function Sidebar({ isOpen, onClose }) {
 						onClick={onClose}
 					>
 						Receitas e Despesas
+					</NavLink>
+
+					<NavLink
+    					to="/gastos-avulsos"
+    					className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+    					onClick={onClose}
+					>
+    					Gastos Avulsos
 					</NavLink>
 
 					<button
