@@ -719,6 +719,12 @@ function isMovimentacaoInvestimento(descricao) {
 function isGastoAvulso(descricao) {
     if (!descricao) return false;
     const desc = descricao.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    // Exceções: contas fixas pagas via Pix/Débito que devem ir direto para 'despesas'
+	const excecoesDespesaFixa = ["nome da escola", "nome da internet", "aluguel"];
+	if (excecoesDespesaFixa.some((termo) => desc.includes(termo))) {
+		return false;
+	}
     
     // Pega variações como "pix enviado", "pix - enviado", "transferencia pix enviada", etc.
     const ehPixEnviado = desc.includes("pix") && (desc.includes("enviad") || desc.includes("transf")) || desc.includes("pix devolvido");

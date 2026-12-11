@@ -7,6 +7,7 @@ import {
 	getDocs,
 	query,
 	where,
+	writeBatch,
 } from "firebase/firestore";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../contexts/auth";
@@ -20,7 +21,7 @@ import {
 import { db } from "../../services/firebaseConection";
 import Title from "../../components/Title";
 import MonthFilter from "../../components/MonthFilter";
-import { CopyIcon } from "@phosphor-icons/react";
+import { CopyIcon, ArrowBendUpRightIcon } from "@phosphor-icons/react";
 
 import "./index.css";
 
@@ -298,6 +299,60 @@ export default function Transacoes() {
 		return { label: "", color: "white" };
 	}
 
+	async function handleMoverParaGastosAvulsos(item) {
+	if (!user) return;
+
+	const confirmar = window.confirm(
+		`Mover "${item.descricao}" para Gastos Avulsos?`
+	);
+	if (!confirmar) return;
+
+	try {
+		// 1. Busca as categorias de gastos avulsos do usuário para tentar classificar automaticamente
+		const qCatsAvulsas = query(
+			collection(db, "categorias_gastos_avulsos"),
+			where("userID", "==", user.uid)
+		);
+		const snapCats = await getDocs(qCatsAvulsas);
+		const listaCats = snapCats.docs.map((d) => d.data().nomeCategoria);
+
+		// Verifica se a categoria atual já existe nas avulsas; senão, usa "Outros" ou a primeira disponível
+		const categoriaDestino = listaCats.includes(item.categoria)
+			? item.categoria
+			: listaCats.includes("Outros")
+			? "Outros"
+			: listaCats[0] || "Outros";
+
+		const batch = writeBatch(db);
+
+		// 2. Cria o registro na coleção 'gastos_avulsos' mantendo o mesmo ID e pluggyTransactionId
+		const { id, ...dadosOriginais } = item;
+		const avulsoRef = doc(db, "gastos_avulsos", item.id);
+
+		batch.set(avulsoRef, {
+			...dadosOriginais,
+			userID: user.uid,
+			tipo: "Gasto Avulso",
+			categoria: categoriaDestino,
+			status: "Paga",
+			dataPagamento: item.dataPagamento || item.dataVencimento || new Date().toISOString().slice(0, 10),
+			dataVencimento: item.dataVencimento || item.dataPagamento || new Date().toISOString().slice(0, 10),
+		});
+
+		// 3. Remove da coleção 'despesas'
+		const despesaRef = doc(db, "despesas", item.id);
+		batch.delete(despesaRef);
+
+		await batch.commit();
+
+		// 4. Remove da lista local na tela imediatamente
+		setDespesas((prev) => prev.filter((d) => d.id !== item.id));
+	} catch (error) {
+		console.error("Erro ao mover despesa para gastos avulsos:", error);
+		alert("Não foi possível mover o registro para Gastos Avulsos.");
+	}
+}
+
 	if (carregando) {
 		return (
 			<div className="transacoes-page">
@@ -422,6 +477,15 @@ export default function Transacoes() {
 												>
 													<FaRegEdit />
 												</Link>
+
+												<button
+													type="button"
+													className="btn-mover-avulso"
+													onClick={() => handleMoverParaGastosAvulsos(item)}
+													title="Mover para Gastos Avulsos"
+												>
+													<ArrowBendUpRightIcon size={16} />
+												</button>
 											</div>
 										</div>
 

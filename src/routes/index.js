@@ -119,6 +119,7 @@ import EditSaldo from "../pages/EditarSaldo";
 import NewDashboard from "../pages/novoDashboard/NewDashboard";
 
 import PrivateLayout from "./PrivateLayout";
+import GastosAvulsos from "../pages/GastosAvulsos";
 
 function RoutesApp() {
 	return (
@@ -142,6 +143,8 @@ function RoutesApp() {
 				<Route path="/saldos/:id" element={<EditSaldo />} />
 
 				<Route path="/transacoes" element={<Transacoes />} />
+
+				<Route path="/gastos-avulsos" element={<GastosAvulsos />} />
 				{/* <Route path="/newdashboard" element={<Dashboard />} /> */}
 			</Route>
 		</Routes>
