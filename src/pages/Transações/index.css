@@ -1,15 +1,15 @@
-.transacoes-page {
+/* .transacoes-page {
 	min-height: calc(100vh - 70px);
 	padding: 18px 14px 44px;
 }
 
-/* ===== CONTAINER ===== */
+ ===== CONTAINER ===== 
 .content {
 	max-width: 980px;
 	margin: 0 auto;
 }
 
-/* ===== HEADER ===== */
+===== HEADER ===== 
 .transacoes-header {
 	display: flex;
 	justify-content: space-between;
@@ -70,7 +70,7 @@
 	color: #c4b5fd;
 }
 
-/* ===== ABAS ===== */
+ ===== ABAS =====
 .abas-transacoes {
 	display: inline-flex;
 	gap: 6px;
@@ -106,7 +106,7 @@
 	font-weight: 800;
 }
 
-/* ===== MÊS ===== */
+ ===== MÊS ===== 
 .mes-titulo {
 	margin: 6px 0 16px;
 	font-size: 18px;
@@ -114,14 +114,14 @@
 	color: rgba(255, 255, 255, 0.9);
 }
 
-/* ===== LISTA ===== */
+ ===== LISTA ===== 
 .lista-transacoes {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 }
 
-/* ===== CARD ===== */
+ ===== CARD ===== 
 .transacao-card {
 	display: grid;
 	grid-template-columns: 46px 1fr;
@@ -250,7 +250,7 @@
 	color: rgba(255, 92, 92, 0.98);
 }
 
-/* ===== MODAL ===== */
+ ===== MODAL ===== 
 .modal {
 	position: fixed;
 	inset: 0;
@@ -376,7 +376,7 @@
 	width: 100%;
 }
 
-/* ===== RESPONSIVO ===== */
+ ===== RESPONSIVO ===== 
 @media (max-width: 600px) {
 	.transacoes-header {
 		flex-direction: column;
@@ -421,5 +421,529 @@
 		align-items: center;
 		justify-content: center;
 		margin-top: 10px;
+	}
+}
+ */
+
+ .transacao-status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	font-weight: 600;
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid transparent;
+}
+
+.transacao-status-pill::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: currentColor;
+}
+
+.transacao-status-pill.green {
+	background-color: rgba(34, 197, 94, 0.14);
+	border-color: rgba(34, 197, 94, 0.3);
+	color: #4ade80;
+}
+
+.transacao-status-pill.yellow {
+	background-color: rgba(234, 179, 8, 0.14);
+	border-color: rgba(234, 179, 8, 0.3);
+	color: #facc15;
+}
+
+.transacao-status-pill.red {
+	background-color: rgba(244, 63, 94, 0.15);
+	border-color: rgba(244, 63, 94, 0.32);
+	color: #fb7185;
+}
+
+.transacao-filtro-input-box select optgroup {
+	background-color: #141416;
+	color: rgba(255, 255, 255, 0.5);
+	font-style: normal;
+	font-weight: 600;
+}
+
+ .transacoes-page-container {
+	width: 100%;
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 28px 24px;
+	color: #f3f4f6;
+}
+
+/* Cabeçalho */
+.transacoes-page-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 24px;
+	flex-wrap: wrap;
+}
+
+.transacoes-page-header h1 {
+	margin: 0 0 6px 0;
+	font-size: 24px;
+	font-weight: 700;
+	color: #ffffff;
+}
+
+.transacoes-page-header p {
+	margin: 0;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.transacoes-header-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.btn-transacao-primario,
+.btn-transacao-secundario {
+	height: 42px;
+	padding: 0 16px;
+	border-radius: 12px;
+	font-size: 14px;
+	font-weight: 600;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	transition: all 0.2s ease;
+}
+
+.btn-transacao-primario {
+	background-color: #7c4dff;
+	border: none;
+	color: #ffffff;
+}
+
+.btn-transacao-primario:hover {
+	background-color: #6a3de8;
+}
+
+.btn-transacao-secundario {
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	color: #e5e7eb;
+}
+
+.btn-transacao-secundario:hover {
+	background-color: #1e1e24;
+	border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Cards de Resumo */
+.transacoes-resumo-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 16px;
+	margin-bottom: 22px;
+}
+
+.transacao-resumo-card {
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 16px;
+	padding: 18px 22px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.transacao-resumo-label {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.8px;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.transacao-resumo-valor {
+	font-size: 22px;
+	font-weight: 700;
+	color: #ffffff;
+}
+
+.transacao-resumo-valor.receita {
+	color: #22c55e;
+}
+
+.transacao-resumo-valor.despesa {
+	color: #f43f5e;
+}
+
+/* Card da Lista + Filtros */
+.transacoes-lista-card {
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 18px;
+	overflow: hidden;
+}
+
+.transacoes-filtros-bar {
+	padding: 18px 24px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.transacoes-filtros-direita {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.transacao-filtro-input-box {
+	height: 40px;
+	padding: 0 12px;
+	border-radius: 10px;
+	background-color: #121214;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.transacao-filtro-input-box.busca {
+	min-width: 240px;
+	flex: 1;
+	max-width: 340px;
+}
+
+.transacao-filtro-input-box input,
+.transacao-filtro-input-box select {
+	background: transparent;
+	border: none;
+	color: #f3f4f6;
+	font-size: 13px;
+	outline: none;
+	width: 100%;
+}
+
+.transacao-filtro-input-box select option {
+	background-color: #1e1e24;
+	color: #f3f4f6;
+}
+
+/* Linhas de Registros */
+.transacoes-registros-lista {
+	display: flex;
+	flex-direction: column;
+}
+
+.transacoes-vazio {
+	padding: 36px 24px;
+	text-align: center;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.5);
+}
+
+.transacao-registro-row {
+	padding: 16px 24px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+	transition: background-color 0.15s ease;
+}
+
+.transacao-registro-row:last-child {
+	border-bottom: none;
+}
+
+.transacao-registro-row:hover {
+	background-color: rgba(255, 255, 255, 0.02);
+}
+
+.transacao-registro-esquerda {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+.transacao-registro-icone {
+	width: 38px;
+	height: 38px;
+	border-radius: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.transacao-registro-textos {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.transacao-registro-titulo-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.transacao-registro-desc {
+	font-size: 14px;
+	font-weight: 500;
+	color: #f3f4f6;
+}
+
+.transacao-status-pill {
+	font-size: 11px;
+	font-weight: 600;
+	padding: 2px 8px;
+	border-radius: 999px;
+}
+
+.transacao-status-pill.green {
+	background-color: rgba(34, 197, 94, 0.14);
+	color: #4ade80;
+}
+
+.transacao-status-pill.yellow {
+	background-color: rgba(234, 179, 8, 0.14);
+	color: #facc15;
+}
+
+.transacao-status-pill.red {
+	background-color: rgba(244, 63, 94, 0.15);
+	color: #fb7185;
+}
+
+.transacao-registro-meta {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.45);
+}
+
+.transacao-categoria-tag {
+	font-weight: 600;
+}
+
+.transacao-registro-direita {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	flex-shrink: 0;
+}
+
+.transacao-registro-valor {
+	font-size: 15px;
+	font-weight: 600;
+	min-width: 110px;
+	text-align: right;
+}
+
+.transacao-registro-valor.receita {
+	color: #22c55e;
+}
+
+.transacao-registro-valor.despesa {
+	color: #f43f5e;
+}
+
+.transacao-registro-acoes {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.btn-acao-transacao {
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: transparent;
+	border: 1px solid transparent;
+	color: rgba(255, 255, 255, 0.5);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	text-decoration: none;
+	transition: all 0.18s ease;
+}
+
+.btn-acao-transacao:hover {
+	background-color: rgba(255, 255, 255, 0.08);
+	color: #ffffff;
+}
+
+.btn-acao-transacao.mover:hover {
+	background-color: rgba(124, 77, 255, 0.14);
+	border-color: rgba(124, 77, 255, 0.35);
+	color: #c4b5fd;
+}
+
+.btn-acao-transacao.excluir:hover {
+	background-color: rgba(244, 63, 94, 0.14);
+	border-color: rgba(244, 63, 94, 0.35);
+	color: #f43f5e;
+}
+
+/* Modais */
+.transacao-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background-color: rgba(0, 0, 0, 0.65);
+	backdrop-filter: blur(4px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+	z-index: 999;
+}
+
+.transacao-modal-box {
+	width: 100%;
+	max-width: 420px;
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 18px;
+	padding: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.transacao-modal-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.transacao-modal-header h3 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+	color: #ffffff;
+}
+
+.btn-fechar-modal {
+	background: transparent;
+	border: none;
+	color: rgba(255, 255, 255, 0.5);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.transacao-modal-box p {
+	margin: 0;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.65);
+	line-height: 1.45;
+}
+
+.transacao-modal-fields {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+
+.transacao-modal-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.transacao-modal-field label {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.6px;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+.transacao-modal-field input {
+	height: 42px;
+	padding: 0 12px;
+	border-radius: 10px;
+	background-color: #121214;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	color: #f3f4f6;
+	font-size: 13px;
+	outline: none;
+}
+
+.transacao-modal-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 4px;
+}
+
+.btn-modal-ghost,
+.btn-modal-primario,
+.btn-modal-receita,
+.btn-modal-danger {
+	height: 40px;
+	padding: 0 16px;
+	border-radius: 10px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	border: none;
+}
+
+.btn-modal-ghost {
+	background-color: rgba(255, 255, 255, 0.06);
+	color: #e5e7eb;
+}
+
+.btn-modal-primario {
+	background-color: #7c4dff;
+	color: #ffffff;
+}
+
+.btn-modal-primario:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.btn-modal-receita {
+	flex: 1;
+	background-color: rgba(34, 197, 94, 0.16);
+	border: 1px solid rgba(34, 197, 94, 0.35);
+	color: #4ade80;
+}
+
+.btn-modal-danger {
+	flex: 1;
+	background-color: rgba(244, 63, 94, 0.16);
+	border: 1px solid rgba(244, 63, 94, 0.35);
+	color: #fb7185;
+}
+
+@media (max-width: 900px) {
+	.transacoes-resumo-grid {
+		grid-template-columns: 1fr;
+	}
+	.transacao-registro-row {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.transacao-registro-direita {
+		width: 100%;
+		justify-content: space-between;
 	}
 }
