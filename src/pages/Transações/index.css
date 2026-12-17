@@ -947,3 +947,34 @@
 		justify-content: space-between;
 	}
 }
+
+
+.transacoes-resumo-divider {
+	border: none;
+	border-top: 1px solid rgba(255, 255, 255, 0.08);
+	margin: 4px 0 22px 0;
+}
+
+.transacoes-resumo-dinamico {
+	display: grid;
+	gap: 16px;
+	margin-bottom: 22px;
+}
+
+.transacoes-resumo-dinamico.duplo {
+	grid-template-columns: repeat(2, 1fr);
+}
+
+.transacoes-resumo-dinamico.unico {
+	grid-template-columns: 1fr;
+}
+
+.transacao-resumo-valor.alerta {
+	color: #facc15;
+}
+
+@media (max-width: 900px) {
+	.transacoes-resumo-dinamico.duplo {
+		grid-template-columns: 1fr;
+	}
+}

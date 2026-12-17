@@ -65,6 +65,16 @@ export default function ReceitasAvulsas() {
 	const [novaCategoria, setNovaCategoria] = useState("Outros");
 	const [salvandoNovo, setSalvandoNovo] = useState(false);
 
+	const CATEGORIAS_RECEITAS_AVULSAS = [
+	"Estorno",
+	"Importado (Open Finance)",
+	"Outros",
+	"Pix Recebido",
+	"Reembolso",
+	"Rendimentos",
+	"Movimentação entre Contas",
+];
+
 	useEffect(() => {
 		if (user?.uid) {
 			carregarDados(user.uid);
@@ -115,15 +125,14 @@ export default function ReceitasAvulsas() {
 	}, [categorias]);
 
 	const opcoesCategorias = useMemo(() => {
-		const nomes = new Set(["Outros", "Rendimentos", "Reembolso", "Estorno", "Pix Recebido"]);
-		for (const c of categorias) {
-			if (c.nomeCategoria) nomes.add(c.nomeCategoria);
-		}
+		const nomes = new Set(CATEGORIAS_RECEITAS_AVULSAS);
 		for (const r of receitas) {
-			if (r.categoria) nomes.add(r.categoria);
+			if (r.categoria && CATEGORIAS_RECEITAS_AVULSAS.includes(r.categoria)) {
+				nomes.add(r.categoria);
+			}
 		}
 		return Array.from(nomes).sort((a, b) => a.localeCompare(b));
-	}, [categorias, receitas]);
+	}, [receitas]);
 
 	const receitasFiltradas = useMemo(() => {
 		return receitas.filter((item) => {

@@ -852,6 +852,113 @@ export default function Transacoes() {
 		};
 	}, [receitas, despesas, mesFiltro]);
 
+	// Totais dinâmicos abaixo da linha divisória conforme Tipo + Categoria
+	const resumoFiltroDetalhado = useMemo(() => {
+		if (tipoFiltro === "todas") return null;
+
+		const isDespesa = tipoFiltro === "despesas";
+		const listaBase = isDespesa
+			? despesas.filter((d) => isInFilteredMonth(d.dataVencimento, mesFiltro))
+			: receitas.filter((r) =>
+					isInFilteredMonth(
+						r.status === "Recebido" || r.status === "Recebida"
+							? r.dataRecebimento
+							: r.dataPrevisao,
+						mesFiltro,
+					),
+			  );
+
+		// Cenário 1: Categoria específica selecionada -> 1 card com o total da categoria
+		if (categoriaFiltro !== "Todas") {
+			const totalCategoria = listaBase
+				.filter((item) => item.categoria === categoriaFiltro)
+				.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+
+			return {
+				modo: "categoria",
+				label: `TOTAL EM ${categoriaFiltro.toUpperCase()}`,
+				valor: totalCategoria,
+				classe: isDespesa ? "despesa" : "receita",
+			};
+		}
+
+		// Cenário 2: Todas as categorias -> 2 cards (Pagas vs A Pagar / Recebidas vs À Receber)
+		if (isDespesa) {
+			let pagas = 0;
+			let aPagar = 0;
+
+			listaBase.forEach((item) => {
+				const statusNorm = (getStatusInfo(item).label || "").toLowerCase().trim();
+				const valor = Number(item.valor || 0);
+				if (statusNorm === "paga" || statusNorm === "pagas") {
+					pagas += valor;
+				} else {
+					aPagar += valor;
+				}
+			});
+
+			return {
+				modo: "status",
+				card1: { label: "DESPESAS PAGAS", valor: pagas, classe: "receita" },
+				card2: { label: "DESPESAS A PAGAR", valor: aPagar, classe: "alerta" },
+			};
+		} else {
+			let recebidas = 0;
+			let aReceber = 0;
+
+			listaBase.forEach((item) => {
+				const statusNorm = (getStatusInfo(item).label || "").toLowerCase().trim();
+				const valor = Number(item.valor || 0);
+				if (statusNorm === "recebido" || statusNorm === "recebida" || statusNorm === "recebidas") {
+					recebidas += valor;
+				} else {
+					aReceber += valor;
+				}
+			});
+
+			return {
+				modo: "status",
+				card1: { label: "RECEITAS RECEBIDAS", valor: recebidas, classe: "receita" },
+				card2: { label: "RECEITAS À RECEBER", valor: aReceber, classe: "alerta" },
+			};
+		}
+
+		// Cenário 2: Todas as categorias -> 2 cards (Pagas vs A Pagar / Recebidas vs À Receber)
+		/* if (isDespesa) {
+			let pagas = 0;
+			let aPagar = 0;
+
+			listaBase.forEach((item) => {
+				const statusLabel = getStatusInfo(item).label;
+				const valor = Number(item.valor || 0);
+				if (statusLabel === "Pagas") pagas += valor;
+				else aPagar += valor; // Soma "Em Aberto" + "Atrasada"
+			});
+
+			return {
+				modo: "status",
+				card1: { label: "DESPESAS PAGAS", valor: pagas, classe: "receita" },
+				card2: { label: "DESPESAS A PAGAR", valor: aPagar, classe: "alerta" },
+			};
+		} else {
+			let recebidas = 0;
+			let aReceber = 0;
+
+			listaBase.forEach((item) => {
+				const statusLabel = getStatusInfo(item).label;
+				const valor = Number(item.valor || 0);
+				if (statusLabel === "Recebida") recebidas += valor;
+				else aReceber += valor;
+			});
+
+			return {
+				modo: "status",
+				card1: { label: "RECEITAS RECEBIDAS", valor: recebidas, classe: "receita" },
+				card2: { label: "RECEITAS À RECEBER", valor: aReceber, classe: "alerta" },
+			};
+		} */
+	}, [tipoFiltro, categoriaFiltro, despesas, receitas, mesFiltro]);
+
 	async function handleDelete() {
 		if (!deleteItem) return;
 
@@ -1095,6 +1202,52 @@ export default function Transacoes() {
 					</strong>
 				</div>
 			</div>
+
+			{/* Linha divisória + Cards dinâmicos (só aparecem quando não for "Todas") */}
+			{resumoFiltroDetalhado && (
+				<>
+					<hr className="transacoes-resumo-divider" />
+
+					{resumoFiltroDetalhado.modo === "categoria" ? (
+						<div className="transacoes-resumo-dinamico unico">
+							<div className="transacao-resumo-card">
+								<span className="transacao-resumo-label">
+									{resumoFiltroDetalhado.label}
+								</span>
+								<strong
+									className={`transacao-resumo-valor ${resumoFiltroDetalhado.classe}`}
+								>
+									{formatarValorBRL(resumoFiltroDetalhado.valor)}
+								</strong>
+							</div>
+						</div>
+					) : (
+						<div className="transacoes-resumo-dinamico duplo">
+							<div className="transacao-resumo-card">
+								<span className="transacao-resumo-label">
+									{resumoFiltroDetalhado.card1.label}
+								</span>
+								<strong
+									className={`transacao-resumo-valor ${resumoFiltroDetalhado.card1.classe}`}
+								>
+									{formatarValorBRL(resumoFiltroDetalhado.card1.valor)}
+								</strong>
+							</div>
+
+							<div className="transacao-resumo-card">
+								<span className="transacao-resumo-label">
+									{resumoFiltroDetalhado.card2.label}
+								</span>
+								<strong
+									className={`transacao-resumo-valor ${resumoFiltroDetalhado.card2.classe}`}
+								>
+									{formatarValorBRL(resumoFiltroDetalhado.card2.valor)}
+								</strong>
+							</div>
+						</div>
+					)}
+				</>
+			)}
 
 			{/* Card Principal: Barra de Filtros + Lista */}
 			<section className="transacoes-lista-card">
