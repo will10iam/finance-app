@@ -89,6 +89,14 @@ export default function Sidebar({ isOpen, onClose }) {
     					Gastos Avulsos
 					</NavLink>
 
+					<NavLink
+    					to="/receitas-avulsas"
+						className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+						onClick={onClose}
+					>
+						Receitas Avulsas
+					</NavLink>
+
 					<button
 						type="button"
 						className={`sidebar-link sidebar-dropdown-btn ${

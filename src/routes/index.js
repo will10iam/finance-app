@@ -120,6 +120,7 @@ import NewDashboard from "../pages/novoDashboard/NewDashboard";
 
 import PrivateLayout from "./PrivateLayout";
 import GastosAvulsos from "../pages/GastosAvulsos";
+import ReceitasAvulsas from "../pages/ReceitasAvulsas";
 
 function RoutesApp() {
 	return (
@@ -145,6 +146,7 @@ function RoutesApp() {
 				<Route path="/transacoes" element={<Transacoes />} />
 
 				<Route path="/gastos-avulsos" element={<GastosAvulsos />} />
+				<Route path="/receitas-avulsas" element={<ReceitasAvulsas />} />
 				{/* <Route path="/newdashboard" element={<Dashboard />} /> */}
 			</Route>
 		</Routes>
