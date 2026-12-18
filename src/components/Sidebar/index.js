@@ -154,10 +154,8 @@ export default function Sidebar({ isOpen, onClose }) {
 
 						<NavLink
 							to="/objetivos"
-							className={({ isActive }) =>
-								`sidebar-sublink ${isActive ? "active" : ""}`
-							}
-							onClick={onClose}
+							className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+    						onClick={onClose}
 						>
 							Objetivos
 						</NavLink>

@@ -122,6 +122,8 @@ import PrivateLayout from "./PrivateLayout";
 import GastosAvulsos from "../pages/GastosAvulsos";
 import ReceitasAvulsas from "../pages/ReceitasAvulsas";
 
+import Objetivos from "../pages/Objetivos";
+
 function RoutesApp() {
 	return (
 		<Routes>
@@ -147,6 +149,8 @@ function RoutesApp() {
 
 				<Route path="/gastos-avulsos" element={<GastosAvulsos />} />
 				<Route path="/receitas-avulsas" element={<ReceitasAvulsas />} />
+
+				<Route path="/objetivos" element={<Objetivos />} />
 				{/* <Route path="/newdashboard" element={<Dashboard />} /> */}
 			</Route>
 		</Routes>
