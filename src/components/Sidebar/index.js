@@ -5,10 +5,6 @@ import LogOut from "../LogOutButton";
 import logo from "../../assets/logo5.png";
 import Usuario from "../UsuarioLogado";
 
-import {
-	WalletIcon,
-} from "@phosphor-icons/react";
-
 export default function Sidebar({ isOpen, onClose }) {
 	const [openCadastro, setOpenCadastro] = useState(false);
 

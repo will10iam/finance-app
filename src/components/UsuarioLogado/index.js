@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../../services/firebaseConection";
-import {
-	SquaresFourIcon,
-	ArrowsLeftRightIcon,
-	FolderSimplePlusIcon,
-	CaretDownIcon,
-	SignOutIcon,
-	UserIcon,
-} from "@phosphor-icons/react";
 
 import "./index.css"
 

@@ -8,8 +8,6 @@ import logoItau from "../../assets/itau.png";
 import logoNubank from "../../assets/nu.svg";
 // Adicione outras conforme necessário (ex: import logoInter from "../assets/inter.png";)
 
-import { Plus, ArrowsClockwise } from "@phosphor-icons/react";
-
 import { getFunctions, httpsCallable } from "firebase/functions";
 
 function formatarValorBRL(valor) {
