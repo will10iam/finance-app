@@ -1,138 +1,411 @@
-/* Página */
-.saldos-page {
-	min-height: calc(100vh - 70px);
-	padding: 18px 14px 40px;
-}
-
-/* Cabeçalho */
-.saldos-header {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	margin-bottom: 14px;
-}
-
-/* Card do formulário */
-.saldos-card {
+.contas-page-container {
 	width: 100%;
-	max-width: 760px;
+	max-width: 1200px;
 	margin: 0 auto;
-	background: rgba(255, 255, 255, 0.04);
-	border: 1px solid rgba(255, 255, 255, 0.08);
+	padding: 28px 24px;
+	color: #f3f4f6;
+}
+
+.contas-page-header {
+	margin-bottom: 24px;
+}
+
+.contas-page-header h1 {
+	margin: 0 0 6px 0;
+	font-size: 24px;
+	font-weight: 700;
+	color: #ffffff;
+}
+
+.contas-page-header p {
+	margin: 0;
+	font-size: 14px;
+	color: rgba(255, 255, 255, 0.55);
+}
+
+/* Grid principal: Esquerda (Ação + Flag) | Direita (Carteira) */
+.contas-layout-grid {
+	display: grid;
+	grid-template-columns: 1fr 1.15fr;
+	gap: 24px;
+	align-items: start;
+}
+
+/* Coluna Esquerda */
+.contas-coluna-esquerda {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.contas-connect-card {
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 18px;
+	padding: 36px 28px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.contas-connect-icon {
+	width: 60px;
+	height: 60px;
 	border-radius: 16px;
-	padding: 18px;
-	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-	backdrop-filter: blur(10px);
-}
-
-/* Form */
-.saldos-form {
+	background-color: rgba(124, 77, 255, 0.14);
+	border: 1px solid rgba(124, 77, 255, 0.35);
 	display: flex;
-	flex-direction: column;
-	gap: 14px;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 16px;
 }
 
-.saldos-field {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
+.contas-connect-card h2 {
+	margin: 0 0 22px 0;
+	font-size: 19px;
+	font-weight: 700;
+	color: #ffffff;
 }
 
-.saldos-field label {
-	color: rgba(255, 255, 255, 0.86);
-	font-weight: 600;
-	font-size: 0.95rem;
-}
-
-.saldos-field input {
+/* Botão do Pluggy */
+.pluggy-btn-wrapper {
 	width: 100%;
-	height: 46px;
-	border-radius: 12px;
-	padding: 10px 12px;
-	outline: none;
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	background: rgba(0, 0, 0, 0.25);
-	color: rgba(255, 255, 255, 0.92);
-	transition:
-		border-color 0.2s ease,
-		box-shadow 0.2s ease,
-		transform 0.05s ease;
-}
-
-.saldos-field input::placeholder {
-	color: rgba(255, 255, 255, 0.38);
-}
-
-.saldos-field input:focus {
-	border-color: rgba(106, 227, 152, 0.55);
-	box-shadow: 0 0 0 4px rgba(106, 227, 152, 0.12);
-}
-
-/* Botões */
-.saldos-actions {
 	display: flex;
-	gap: 10px;
-	margin-top: 6px;
+	flex-direction: column;
+	align-items: center;
 }
 
-.saldos-btn {
+.pluggy-btn-wrapper h3,
+.pluggy-btn-wrapper h2,
+.pluggy-btn-wrapper p {
+	display: none;
+}
+
+.pluggy-btn-wrapper button {
 	height: 46px;
+	padding: 0 28px;
 	border-radius: 12px;
-	font-weight: 800;
+	background-color: #7c4dff;
 	border: none;
+	color: #ffffff;
+	font-size: 14px;
+	font-weight: 600;
 	cursor: pointer;
-	transition:
-		transform 0.05s ease,
-		opacity 0.2s ease,
-		background 0.2s ease;
+	transition: background-color 0.2s ease, transform 0.1s ease;
 }
 
-.saldos-btn:active {
+.pluggy-btn-wrapper button:hover {
+	background-color: #6a3de8;
+}
+
+.pluggy-btn-wrapper button:active {
 	transform: translateY(1px);
 }
 
-.saldos-btn-primary {
-	flex: 1;
-	background: rgba(106, 227, 152, 0.18);
-	border: 1px solid rgba(106, 227, 152, 0.35);
-	color: rgba(255, 255, 255, 0.92);
+/* Flag / Card informativo separado */
+.contas-info-flag {
+	background-color: #141416;
+	border: 1px solid rgba(124, 77, 255, 0.22);
+	border-left: 3px solid #7c4dff;
+	border-radius: 14px;
+	padding: 18px 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
 }
 
-.saldos-btn-primary:hover {
-	background: rgba(106, 227, 152, 0.24);
+.contas-info-flag-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: #e5e7eb;
 }
 
-.saldos-btn-secondary {
-	width: 140px;
-	background: rgba(255, 255, 255, 0.06);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	color: rgba(255, 255, 255, 0.88);
+.contas-info-flag p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: rgba(255, 255, 255, 0.58);
 }
 
-.saldos-btn-secondary:hover {
-	background: rgba(255, 255, 255, 0.09);
+.contas-info-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 4px;
 }
 
-/* Responsivo */
-@media (max-width: 520px) {
-	.saldos-card {
-		padding: 14px;
-		border-radius: 14px;
-	}
+.contas-info-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.72);
+	background-color: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.07);
+	padding: 5px 10px;
+	border-radius: 999px;
+}
 
-	.saldos-actions {
-		flex-direction: column;
-	}
+/* Coluna Direita: Carteira */
+.contas-carteira-card {
+	background-color: #141416;
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	border-radius: 18px;
+	padding: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
 
-	.saldos-btn-secondary {
-		width: 328px;
-	}
+.carteira-topo {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-bottom: 16px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
 
-	.saldos-btn-primary {
-		width: 328px;
-	}
+.carteira-label {
+	display: block;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.8px;
+	color: rgba(255, 255, 255, 0.5);
+	margin-bottom: 4px;
+}
 
-	.saldos-btn {
-		height: 50px;
+.carteira-saldo-total {
+	font-size: 26px;
+	font-weight: 800;
+	color: #ffffff;
+}
+
+.carteira-qtd-badge {
+	background-color: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 12px;
+	padding: 8px 14px;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	line-height: 1.1;
+}
+
+.carteira-qtd-badge span {
+	font-size: 18px;
+	font-weight: 700;
+	color: #ffffff;
+}
+
+.carteira-qtd-badge small {
+	font-size: 11px;
+	color: rgba(255, 255, 255, 0.5);
+}
+
+.carteira-vazio {
+	padding: 36px 16px;
+	text-align: center;
+	font-size: 13px;
+	color: rgba(255, 255, 255, 0.5);
+}
+
+/* Pilha de Cartões (Wallet) */
+.wallet-stack {
+	display: flex;
+	flex-direction: column;
+	border-radius: 20px;
+	overflow: hidden;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* .wallet-card {
+	width: 100%;
+	border: none;
+	border-radius: 18px 18px 0 0;
+	padding: 18px 20px 30px 20px;
+	text-align: left;
+	cursor: pointer;
+	box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.28);
+	transition: transform 0.2s ease;
+	position: relative;
+}
+
+.wallet-card:first-child {
+	border-radius: 0;
+}
+
+.wallet-card:not(.ativa):hover {
+	transform: translateY(-4px);
+}
+
+.wallet-card.ativa {
+	min-height: 175px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	cursor: default;
+	padding-bottom: 22px;
+	border-radius: 18px 18px 0 0;
+} */
+
+/* .wallet-card-body {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	margin-top: 42px;
+} */
+
+/* Animação do cartão vindo para a frente */
+@keyframes walletCardPop {
+	0% {
+		opacity: 0.75;
+		transform: translateY(-22px) scale(0.97);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+/* Animação suave do saldo aparecendo */
+@keyframes walletBodyFade {
+	0% {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.wallet-card {
+	width: 100%;
+	border: none;
+	border-radius: 18px 18px 0 0;
+	padding: 18px 20px 30px 20px;
+	text-align: left;
+	cursor: pointer;
+	box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.28);
+	transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+	position: relative;
+}
+
+.wallet-card:first-child {
+	border-radius: 0;
+}
+
+.wallet-card:not(.ativa):hover {
+	transform: translateY(-6px);
+	box-shadow: 0 -10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.wallet-card.ativa {
+	min-height: 175px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	cursor: default;
+	padding-bottom: 22px;
+	border-radius: 18px 18px 0 0;
+	animation: walletCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wallet-card-body {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	margin-top: 42px;
+	animation: walletBodyFade 0.35s ease 0.08s both;
+}
+
+.wallet-card-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+}
+
+.wallet-bank-info {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+
+.wallet-bank-logo {
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 13px;
+	font-weight: 800;
+	flex-shrink: 0;
+	overflow: hidden;
+}
+
+.wallet-bank-logo-img {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+}
+
+.wallet-bank-name {
+	font-size: 15px;
+	font-weight: 700;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.wallet-status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	background-color: rgba(255, 255, 255, 0.94);
+	color: #141416;
+	font-size: 11px;
+	font-weight: 700;
+	padding: 4px 10px;
+	border-radius: 999px;
+	flex-shrink: 0;
+}
+
+
+.wallet-saldo-bloco {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wallet-saldo-label {
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.6px;
+	opacity: 0.72;
+}
+
+.wallet-saldo-valor {
+	font-size: 28px;
+	font-weight: 800;
+	line-height: 1.05;
+}
+
+.wallet-tempo {
+	font-size: 12px;
+	font-weight: 600;
+	opacity: 0.7;
+}
+
+@media (max-width: 900px) {
+	.contas-layout-grid {
+		grid-template-columns: 1fr;
 	}
 }
