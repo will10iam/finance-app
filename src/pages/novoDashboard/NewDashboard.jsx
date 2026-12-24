@@ -520,7 +520,7 @@ import InvestimentosCard from "../../components/InvestimentosCard";
 import ObjetivosCard from "../../components/ObjetivosCard"; // ajuste o caminho conforme sua estrutura
 import ContasBancariasCard from "../../components/ContasBancariasCard"; // ajuste o caminho se criou uma pasta com index.jsx
 
-import { Plus, ArrowsClockwise } from "@phosphor-icons/react";
+
 import "./NewDashboard.css"; 
 
 function parseDate(dateString) {
@@ -813,6 +813,8 @@ export default function Dashboard() {
 		                    getDateString={(g) => g.dataPagamento || g.dataVencimento}
 		                    emptyMessage="Sem gastos neste mês."
 	                    />      
+
+                        
 
 	                    {/* Lado Direito: Gráfico de Barras Receita vs Despesas */}
 	                    <ReceitaDespesaChart

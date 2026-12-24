@@ -10,6 +10,8 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
+import { useNavigate } from "react-router-dom";
+	import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 const MESES_NOMES = [
 	"Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
@@ -29,6 +31,7 @@ export default function ReceitaDespesaChart({
 	mesFiltro,
 	quantidadeMeses = 3,
 }) {
+	const navigate = useNavigate();
 	const dadosMensais = useMemo(() => {
 		const refDate = mesFiltro
 			? new Date(`${mesFiltro}-15T12:00:00`)
@@ -73,6 +76,12 @@ export default function ReceitaDespesaChart({
 		<div className="rdchart-container">
 			<div className="rdchart-head">
 				<h3>Receita vs Despesas</h3>
+				<MagnifyingGlassIcon 
+					size={25} 
+					color="#FFF" 
+					onClick={() => navigate("/receitas-avulsas")}
+					className="rdchart-icon"	
+				/>
 			</div>
 
 			<div className="rdchart-chart">

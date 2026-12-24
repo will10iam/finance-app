@@ -310,6 +310,8 @@ export default function CategoryChart({
 } */
 
 	import { useMemo } from "react";
+	import { useNavigate } from "react-router-dom";
+	import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import "./index.css";
 
 import {
@@ -352,6 +354,8 @@ export default function CategoryChart({
 	title = "Gastos por Categoria",
 	emptyMessage = "Sem gastos neste mês.",
 }) {
+
+	const navigate = useNavigate();
 	const dados = useMemo(() => {
 		const itensDoMes = items.filter((item) =>
 			isInFilteredMonth(getDateString(item), mesFiltro),
@@ -377,6 +381,12 @@ export default function CategoryChart({
 				<h3 style={{ color: "#bce897", fontSize: "16px", fontWeight: 600 }}>
 					{title}
 				</h3>
+				<MagnifyingGlassIcon 
+					size={25} 
+					color="#FFF" 
+					onClick={() => navigate("/gastos-avulsos")}
+					className="catchart-icon"	
+				/>
 			</div>
 
 			{dados.length === 0 ? (
